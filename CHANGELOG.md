@@ -1,5 +1,10 @@
 # Endringslogg – ToppSanker
 
+## [1.1.0] – 2026-12-27
+- Ny knapp (+) på kartet for å legge inn egne topper og utsiktspunkter: dra kartet til krysset står riktig, og gi punktet navn, type og høyde.
+- Søk uten treff har knapp for å legge inn toppen, med navnet ferdig utfylt.
+- Egne punkter kan redigeres og flyttes. De er hvite med grønn kant og vises alltid, også når kartet er zoomet ut.
+
 ## [1.0.2] – 2026-12-27
 - Rettet: kartbildene ble ikke vist. Versjonsbyttet i 1.0.1 hadde også endret WMTS-versjonen i Kartverkets adresse.
 - Ny test som låser kartadressen.

@@ -1,10 +1,10 @@
-import { VERSION } from './version.js?v=1.0.2';
+import { VERSION } from './version.js?v=1.1.0';
 import {
   esc, KAT, avstandTekst, hoydeTekst, navnFor, lesTopper, naermeste, sok, levende, nyId, iDag, datoTekst, avtrykk,
   kobleTurer, gyldigData, flett, statistikk, vardeSvg,
-} from './logikk.js?v=1.0.2';
-import * as lager from './lager.js?v=1.0.2';
-import { synk, sjekkNokkel } from './github.js?v=1.0.2';
+} from './logikk.js?v=1.1.0';
+import * as lager from './lager.js?v=1.1.0';
+import { synk, sjekkNokkel } from './github.js?v=1.1.0';
 
 const $ = (id) => document.getElementById(id);
 // 1.0.0 er WMTS-versjonen hos Kartverket, ikke appens versjon
@@ -30,7 +30,7 @@ function apne(id) {
   stabel.push({ id, fokus: document.activeElement });
   $(id).hidden = false;
   history.pushState({ dybde: stabel.length }, '');
-  if (id !== 'ark') $(id).querySelector('.kryss')?.focus();
+  if (id !== 'ark') $(id).querySelector('.kryss, #plasserOk')?.focus();
 }
 function lukk(antall = 1) {
   const n = Math.min(antall, stabel.length);
@@ -44,6 +44,7 @@ addEventListener('popstate', (e) => {
     $(id).hidden = true;
     if (id === 'ark') { valgt = null; }
     if (id === 'turDialog') ryddBilder();
+    if (id === 'plasser') plasserFerdig();
     fokus?.focus?.({ preventScroll: true });
   }
   lukket.forEach((f) => f()); lukket = [];
@@ -79,15 +80,17 @@ function tegnKart() {
   }
   // Utzoomet vises bare den høyeste toppen i hver rute på 44 x 44 piksler, så kartet kan leses overalt
   if (zoom < 12) {
+    const alle = ubesokt.length, egne = ubesokt.filter((p) => p.egen);
+    ubesokt = ubesokt.filter((p) => !p.egen);
     const ruter = new Map();
     for (const p of ubesokt) {
       const xy = kart.project([p.lat, p.lon], zoom), k = `${Math.floor(xy.x / 44)},${Math.floor(xy.y / 44)}`;
       if (!ruter.has(k) || (p.moh || 0) > (ruter.get(k).moh || 0)) ruter.set(k, p);
     }
-    skjult = ubesokt.length - ruter.size; ubesokt = [...ruter.values()];
+    ubesokt = [...ruter.values(), ...egne]; skjult = alle - ubesokt.length;
   }
   for (const p of ubesokt) {
-    L.circleMarker([p.lat, p.lon], { renderer: lerret, radius: zoom < 11 ? 4.5 : 7, weight: 2, color: '#fff', fillColor: p.kat === 'u' ? '#1F66B0' : '#2C5148', fillOpacity: 1 })
+    L.circleMarker([p.lat, p.lon], { renderer: lerret, radius: p.egen ? 7 : zoom < 11 ? 4.5 : 7, weight: p.egen ? 3.5 : 2, color: p.egen ? (p.kat === 'u' ? '#1F66B0' : '#2C5148') : '#fff', fillColor: p.egen ? '#fff' : p.kat === 'u' ? '#1F66B0' : '#2C5148', fillOpacity: 1 })
       .on('click', (e) => { L.DomEvent.stopPropagation(e); visTopp(p.id); }).addTo(lag);
   }
   $('hint').textContent = skjult ? 'Zoom inn for å se flere topper' : '';
@@ -98,7 +101,8 @@ kart.on('moveend', () => {
   try { localStorage.setItem('toppsanker.utsnitt', JSON.stringify([m.lat, m.lng, kart.getZoom()])); } catch { /* */ }
   clearTimeout(tegnTimer); tegnTimer = setTimeout(tegnKart, 60); });
 $('filter').addEventListener('change', tegnKart);
-kart.on('contextmenu', (e) => nyttPunkt({ lat: e.latlng.lat, lon: e.latlng.lng }));
+const plasserer = () => !$('plasser').hidden;
+kart.on('contextmenu', (e) => { if (!plasserer()) apnePunkt({ lat: e.latlng.lat, lon: e.latlng.lng }); });
 
 /* ---------- Oppdater alt etter en endring ---------- */
 function regnUt() {
@@ -178,7 +182,7 @@ $('nokkelFjern').addEventListener('click', () => { lager.settNokkel(''); synkFei
 /* ---------- Valgt topp ---------- */
 function visTopp(id, flytt = false) {
   const p = perId.get(id);
-  if (!p) return;
+  if (!p || plasserer()) return;
   valgt = id;
   apne('ark'); tegnArk(); $('ark').scrollTop = 0;
   if (flytt) {
@@ -195,7 +199,7 @@ function tegnArk() {
   $('ark').innerHTML = `<div class="hode"><h2>${esc(navnFor(p))}</h2><button type="button" class="kryss" data-lukk aria-label="Lukk">✕</button></div>
     <p class="under">${esc([p.navn || p.egen ? KAT[p.kat] : '', hoydeTekst(p), p.kommune].filter(Boolean).join(', '))}</p>
     <button type="button" class="knapp" data-logg>${turer.length ? 'Logg ny tur' : 'Logg tur'}</button>
-    ${p.egen && !turer.length ? '<button type="button" class="lenke fare" data-slettpunkt>Slett punktet</button>' : ''}
+    ${p.egen ? `<div class="rad egenrad"><button type="button" class="lenke" data-endrepunkt>Rediger punkt</button><button type="button" class="lenke" data-flyttpunkt>Flytt</button>${turer.length ? '' : '<button type="button" class="lenke fare" data-slettpunkt>Slett punkt</button>'}</div>` : ''}
     ${turer.length ? '<h3>' + (turer.length === 1 ? '1 tur' : turer.length + ' turer') + '</h3>' : ''}
     ${turer.map((t) => `<div class="tur"><div class="turhode"><span>${datoTekst(t.dato)}</span>${kastHtml(t.terning)}</div>
       ${t.notat ? `<p>${esc(t.notat)}</p>` : ''}${t.med ? `<p class="liten">Med: ${esc(t.med)}</p>` : ''}
@@ -222,6 +226,8 @@ $('ark').addEventListener('click', async (e) => {
       try { for (const x of await lager.bilderFor(id)) await lager.slettBilde(x.id); } catch { /* bildene er foreldreløse, men skader ikke */ }
     }
   }
+  if ('endrepunkt' in b.dataset) { const p = perId.get(valgt); apnePunkt(p, { p }); }
+  if ('flyttpunkt' in b.dataset) { const p = perId.get(valgt); await lukk(stabel.length); plasser({ p }); }
   if ('slettpunkt' in b.dataset && confirm('Slette punktet?')) {
     const p = perId.get(valgt);
     lagre({ ...data, punkter: data.punkter.map((x) => (x.id === p.id ? { id: p.id, slettet: true, endret: Date.now() } : x)) }, `Slettet punkt: ${navnFor(p)}`);
@@ -295,12 +301,37 @@ $('turSkjema').addEventListener('submit', async (e) => {
 });
 
 /* ---------- Egne punkter ---------- */
-let nyPos = null;
-async function nyttPunkt(pos) {
+let nyPos = null;     // stedet skjemaet gjelder
+let punktValg = {};   // { p: punktet som endres, navn: forslag til navn }
+let plasserValg = {};
+function plasser(valg = {}) {
+  plasserValg = valg;
+  byttFane('Kart');
+  if (valg.p) kart.setView([valg.p.lat, valg.p.lon], Math.max(kart.getZoom(), 15), { animate: false });
+  plasserHint();
+  $('toppBtn').hidden = $('nyBtn').hidden = $('posBtn').hidden = true;
+  apne('plasser');
+}
+function plasserHint() {
+  $('plasserTekst').textContent = kart.getZoom() < 13 ? 'Zoom inn og dra kartet til krysset står på stedet.' : `Dra kartet til krysset står der ${plasserValg.p ? navnFor(plasserValg.p) : 'punktet'} skal være.`;
+}
+kart.on('zoomend', plasserHint);
+function plasserFerdig() { $('toppBtn').hidden = $('nyBtn').hidden = $('posBtn').hidden = false; }
+$('nyBtn').addEventListener('click', () => plasser());
+$('plasserOk').addEventListener('click', () => { const m = kart.getCenter(); apnePunkt({ lat: m.lat, lon: m.lng }, { ...plasserValg, nyttSted: true }); });
+
+async function apnePunkt(pos, valg = {}) {
   if (stabel.at(-1)?.id === 'punktDialog') return;
+  const { p } = valg;
+  punktValg = valg;
   const min = nyPos = { lat: Math.round(pos.lat * 1e5) / 1e5, lon: Math.round(pos.lon * 1e5) / 1e5 };
-  $('pNavn').value = ''; $('pKat').value = 't'; $('pMoh').value = ''; $('pStatus').textContent = 'Henter høyde …';
-  apne('punktDialog'); $('pNavn').focus();
+  $('punktTittel').textContent = p ? 'Rediger punkt' : 'Nytt punkt';
+  $('pNavn').value = p?.navn || valg.navn || ''; $('pKat').value = p?.kat || 't';
+  const hentHoyde = !p || valg.nyttSted;
+  $('pMoh').value = hentHoyde ? '' : p.moh ?? '';
+  $('pStatus').textContent = hentHoyde ? 'Henter høyde …' : '';
+  apne('punktDialog'); if (!p) $('pNavn').focus();
+  if (!hentHoyde) return;
   try {
     const r = await fetch(`https://ws.geonorge.no/hoydedata/v1/punkt?koordsys=4258&nord=${min.lat}&ost=${min.lon}`, { signal: AbortSignal.timeout(8000) });
     const z = (await r.json()).punkter?.[0]?.z;
@@ -312,14 +343,15 @@ async function nyttPunkt(pos) {
 }
 $('punktSkjema').addEventListener('submit', async (e) => {
   e.preventDefault();
-  const navn = $('pNavn').value.trim();
+  const navn = $('pNavn').value.trim(), gammel = punktValg.p;
   if (!navn || !nyPos) return;
   const moh = $('pMoh').value === '' ? null : Math.round(Number($('pMoh').value));
-  const p = { id: 'e' + nyId(), navn, kat: $('pKat').value, ...nyPos, moh, ca: false, endret: Date.now() };
+  const p = { id: gammel?.id || 'e' + nyId(), navn, kat: $('pKat').value, ...nyPos, moh, ca: false, endret: Date.now() };
+  if (!lagre({ ...data, punkter: gammel ? data.punkter.map((x) => (x.id === p.id ? p : x)) : [...data.punkter, p] }, `${gammel ? 'Endret' : 'Nytt'} punkt: ${navn}`)) return;
   nyPos = null;
-  if (!lagre({ ...data, punkter: [...data.punkter, p] }, `Nytt punkt: ${navn}`)) return;
   await lukk(stabel.length);
   byttFane('Kart'); visTopp(p.id, true);
+  meld(gammel ? 'Punktet er endret' : 'Punktet er lagt inn');
 });
 
 /* ---------- GPS ---------- */
@@ -364,7 +396,7 @@ $('toppBtn').addEventListener('click', async () => {
 $('gpsInnhold').addEventListener('click', (e) => {
   const b = e.target.closest('button');
   if (b?.dataset.id) apneTur(perId.get(b.dataset.id));
-  if (b && 'ny' in b.dataset) nyttPunkt(sistePos);
+  if (b && 'ny' in b.dataset) apnePunkt(sistePos);
 });
 
 /* ---------- Søk ---------- */
@@ -372,7 +404,7 @@ function visSok() {
   const q = $('sok').value.trim(), treff = sok(punkter, q);
   $('sokListe').hidden = q.length < 2;
   $('sokListe').innerHTML = treff.map((p) => `<button type="button" class="valg" data-id="${esc(p.id)}">${perTopp.has(p.id) ? vardeSvg(perTopp.get(p.id).length) : ''}<span><b>${esc(navnFor(p))}</b><small>${esc([p.kommune, hoydeTekst(p)].filter(Boolean).join(', '))}</small></span></button>`).join('')
-    || '<p class="liten">Ingen treff. Hold fingeren på kartet for å lage et eget punkt.</p>';
+    || `<p class="liten">Ingen treff.</p><button type="button" class="valg" data-nytt><span><b>Legg inn «${esc(q)}» på kartet</b></span></button>`;
 }
 $('sok').addEventListener('input', visSok);
 $('sok').addEventListener('focus', visSok);
@@ -380,8 +412,10 @@ $('sok').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('sokListe
 $('sokListe').addEventListener('click', (e) => {
   const b = e.target.closest('.valg');
   if (!b) return;
+  const q = $('sok').value.trim();
   $('sokListe').hidden = true; $('sok').value = ''; $('sok').blur();
-  visTopp(b.dataset.id, true);
+  if ('nytt' in b.dataset) lukk(stabel.length).then(() => plasser({ navn: q.slice(0, 80) }));
+  else visTopp(b.dataset.id, true);
 });
 document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.sokrad, .sokliste')) $('sokListe').hidden = true; });
 

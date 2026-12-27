@@ -9,7 +9,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="vendor/leaflet.css">
-  <link rel="stylesheet" href="css/app.css?v=1.0.2">
+  <link rel="stylesheet" href="css/app.css?v=1.1.0">
 </head>
 <body>
   <header class="topbar">
@@ -31,10 +31,18 @@
       </div>
       <div class="sokliste" id="sokListe" hidden></div>
       <p class="hint" id="hint" role="status"></p>
+      <button type="button" class="rund pluss" id="nyBtn" aria-label="Legg inn egen topp eller eget utsiktspunkt">
+        <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+      </button>
       <button type="button" class="rund" id="posBtn" aria-label="Vis min posisjon">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.4" fill="currentColor"/><path d="M12 1.5V5M12 19v3.5M1.5 12H5M19 12h3.5"/></svg>
       </button>
       <button type="button" class="hoved" id="toppBtn">Jeg er på toppen</button>
+      <div id="plasser" hidden>
+        <svg class="sikte" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 2v16M24 30v16M2 24h16M30 24h16"/><circle cx="24" cy="24" r="2.5"/></svg>
+        <div class="plasserboks"><p id="plasserTekst">Dra kartet til krysset står på toppen.</p>
+          <div class="rad"><button type="button" class="knapp" id="plasserOk">Velg dette stedet</button><button type="button" class="knapp lett" data-lukk>Avbryt</button></div></div>
+      </div>
     </section>
     <section class="fane rull" id="faneTurer" aria-label="Turer" hidden></section>
     <section class="fane rull" id="faneTall" aria-label="Statistikk" hidden></section>
@@ -108,7 +116,7 @@
       <ul>
         <li><b>På toppen:</b> trykk «Jeg er på toppen». Mobilen finner de nærmeste toppene, og du velger riktig.</li>
         <li><b>Gamle turer:</b> trykk på en topp i kartet, eller søk den opp, og velg «Logg tur». Sett datoen selv.</li>
-        <li><b>Mangler toppen?</b> Hold fingeren på kartet for å lage et eget punkt.</li>
+        <li><b>Mangler toppen?</b> Trykk pluss-knappen på kartet, dra kartet til krysset står på toppen og gi den navn. Du kan også holde fingeren på kartet. Egne punkter er hvite med grønn kant.</li>
         <li><b>Varden:</b> toppene du har vært på får en varde. Den vokser når du kommer tilbake, opptil fjerde tur.</li>
       </ul>
       <h3>Uten dekning</h3>
@@ -119,6 +127,7 @@
       <p>Toppene kommer fra <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (© bidragsyterne, ODbL) og Kartverkets stedsnavn. Der kilden mangler høyde, er den hentet fra Kartverkets høydedata og merket «ca.». Kart © Kartverket. <span id="dataInfo"></span></p>
       <h3>Versjoner</h3>
       <div class="ai-vlog">
+        <b>v1.1.0</b><span>Pluss-knapp for egne topper og utsiktspunkter. De kan også redigeres og flyttes.</span>
         <b>v1.0.2</b><span>Rettet: kartbildene fra Kartverket ble ikke vist.</span>
         <b>v1.0.1</b><span>Bedre utvalg av topper når kartet er zoomet ut, og kartet husker hvor du var.</span>
         <b>v1.0.0</b><span>Første versjon: kart over topper og utsiktspunkter i Agder, logging med GPS eller i ettertid, turliste, statistikk, bruk uten dekning og lagring på GitHub.</span>
@@ -129,6 +138,6 @@
   <div class="melding" id="melding" role="status" hidden></div>
 
   <script src="vendor/leaflet.js"></script>
-  <script type="module" src="js/app.js?v=1.0.2"></script>
+  <script type="module" src="js/app.js?v=1.1.0"></script>
 </body>
 </html>

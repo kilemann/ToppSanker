@@ -53,6 +53,11 @@ h3 { font-weight: 800; font-size: 1.05rem; margin: 22px 0 6px; }
 .hint { position: absolute; top: 64px; left: 50%; transform: translateX(-50%); z-index: 400; margin: 0; padding: 4px 12px; border-radius: 8px; background: var(--flate); font-size: .875rem; white-space: nowrap; box-shadow: 0 1px 5px rgba(0,0,0,.18); }
 .hint:empty { display: none; }
 .rund { position: absolute; right: 12px; bottom: 88px; z-index: 500; width: 48px; height: 48px; border-radius: 50%; border: 1px solid var(--strek); background: var(--flate); display: grid; place-items: center; box-shadow: 0 1px 6px rgba(0,0,0,.25); }
+.pluss { bottom: 146px; }
+#plasser { position: absolute; inset: 0; z-index: 550; pointer-events: none; }
+.sikte { position: absolute; left: 50%; top: 50%; width: 48px; height: 48px; transform: translate(-50%, -50%); fill: #C9301C; stroke: #C9301C; stroke-width: 3; filter: drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1.5px #fff); }
+.plasserboks { pointer-events: auto; position: absolute; left: 0; right: 0; bottom: 0; background: var(--flate); padding: 14px 16px 16px; border-radius: 14px 14px 0 0; box-shadow: 0 -4px 22px rgba(0,0,0,.25); }
+.plasserboks p { margin: 0 0 10px; font-weight: 600; }
 .hoved { position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 500; min-height: 54px; padding: 4px 26px; border: 0; border-radius: 12px; background: var(--rod); color: #fff; font-weight: 800; font-size: 1.1rem; white-space: nowrap; box-shadow: 0 3px 12px rgba(0,0,0,.35); }
 .hoved:disabled { opacity: .8; }
 .leaflet-control-attribution { font-size: 10px; }
@@ -119,3 +124,4 @@ form.boks > label, .felt { display: flex; flex-direction: column; gap: 5px; font
 .radliste button { width: 100%; min-height: 46px; display: flex; justify-content: space-between; align-items: center; gap: 12px; border: 0; background: none; padding: 6px 0; text-align: left; } .radliste span:last-child { color: var(--dempet); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .ai-vlog { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: .9375rem; }
 .melding { position: fixed; left: 50%; bottom: calc(var(--nav-h) + 92px); transform: translateX(-50%); z-index: 3000; width: max-content; max-width: calc(100% - 32px); background: #14241F; color: #fff; padding: 11px 16px; border-radius: 10px; box-shadow: 0 4px 16px rgba(0,0,0,.35); }
+.egenrad { gap: 0 18px; margin-top: 4px; }
