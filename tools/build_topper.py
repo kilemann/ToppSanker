@@ -1,0 +1,266 @@
+#!/usr/bin/env python3
+"""ToppSanker: bygger data/topper.json (topper og utsiktspunkter i Agder).
+
+Kilder:
+- Kartverket kommuneinfo: kommunegrensene (gir riktig kommune og avgrenser fylket)
+- OpenStreetMap via Overpass: natural=peak med navn, tourism=viewpoint
+- Kartverket stedsnavn (/punkt, rutenett over fylket): Fjell, Topp, Varde, Utsiktspunkt, Høyde
+- Kartverket høydedata: høyde der kilden ikke har den. Den er omtrentlig (ca), fordi
+  stedsnavnpunktet ikke alltid ligger på selve toppen.
+
+Kjør: python3 tools/build_topper.py [utfil]
+"""
+import json
+import math
+import re
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone
+
+UA = "ToppSanker/1.0 (+https://github.com/kilemann/ToppSanker)"
+FYLKE = "42"
+KOMMUNEINFO = "https://api.kartverket.no/kommuneinfo/v1"
+STEDSNAVN = "https://api.kartverket.no/stedsnavn/v1/punkt"
+HOYDE = "https://ws.geonorge.no/hoydedata/v1/punkt"
+OVERPASS = "https://overpass-api.de/api/interpreter"
+TYPER = {"Fjell": "t", "Topp": "t", "Varde": "t", "Høyde": "t", "Utsiktspunkt": "u"}
+RADIUS_M = 5000
+STEG_M = 7000          # diagonalen i ei rute er 4950 m fra midten, så sirklene dekker alt
+SAMME_NAVN_M = 400     # samme navn innen dette = samme topp
+SAMME_STED_M = 60      # samme type innen dette = samme punkt, uansett navn
+
+
+def meter_per_grad(lat):
+    return 111320 * math.cos(math.radians(lat)), 111200
+
+
+def avstand(a, b):
+    mx, my = meter_per_grad((a["lat"] + b["lat"]) / 2)
+    return math.hypot((a["lon"] - b["lon"]) * mx, (a["lat"] - b["lat"]) * my)
+
+
+def hent(url, data=None, timeout=120, forsok=5):
+    for i in range(forsok):
+        try:
+            req = urllib.request.Request(url, data=data, headers={"User-Agent": UA, "Accept": "application/json"})
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                return json.load(r)
+        except urllib.error.HTTPError as e:
+            if e.code in (400, 404, 422) or i == forsok - 1:
+                raise RuntimeError(f"{e.code} {e.read()[:200]!r} {url[:200]}") from e
+        except Exception:  # noqa: BLE001
+            if i == forsok - 1:
+                raise
+        time.sleep(4 * (i + 1) ** 2)
+
+
+# ---------------------------------------------------------------- kommuner
+def i_ring(x, y, ring):
+    inne, j = False, len(ring) - 1
+    for i in range(len(ring)):
+        xi, yi = ring[i][0], ring[i][1]
+        xj, yj = ring[j][0], ring[j][1]
+        if (yi > y) != (yj > y) and x < (xj - xi) * (y - yi) / (yj - yi) + xi:
+            inne = not inne
+        j = i
+    return inne
+
+
+def polygoner(g):
+    return [g["coordinates"]] if g["type"] == "Polygon" else g["coordinates"]
+
+
+def hent_kommuner():
+    liste = hent(f"{KOMMUNEINFO}/fylker/{FYLKE}")["kommuner"]
+    ut = []
+    for k in liste:
+        nr = k["kommunenummer"]
+        g = hent(f"{KOMMUNEINFO}/kommuner/{nr}/omrade?utkoordsys=4258")["omrade"]
+        poly = polygoner(g)
+        xs = [p[0] for pol in poly for p in pol[0]]
+        ys = [p[1] for pol in poly for p in pol[0]]
+        ut.append({"navn": k.get("kommunenavnNorsk") or k["kommunenavn"], "poly": poly, "bbox": (min(xs), min(ys), max(xs), max(ys))})
+    print(f"Kommuner: {len(ut)}")
+    return ut
+
+
+def kommune_for(lon, lat, kommuner):
+    for k in kommuner:
+        x0, y0, x1, y1 = k["bbox"]
+        if x0 <= lon <= x1 and y0 <= lat <= y1:
+            if any(i_ring(lon, lat, p[0]) and not any(i_ring(lon, lat, h) for h in p[1:]) for p in k["poly"]):
+                return k["navn"]
+    return None
+
+
+# ---------------------------------------------------------------- OpenStreetMap
+def tolk_hoyde(s):
+    m = re.match(r"^\s*(\d+(?:[.,]\d+)?)\s*(m|moh\.?)?\s*$", str(s or ""))
+    return round(float(m.group(1).replace(",", "."))) if m else None
+
+
+def hent_osm(bbox):
+    x0, y0, x1, y1 = bbox
+    b = f"({y0},{x0},{y1},{x1})"
+    q = f'[out:json][timeout:180];(node["natural"="peak"]["name"]{b};nwr["tourism"="viewpoint"]{b};);out center tags;'
+    d = hent(OVERPASS, urllib.parse.urlencode({"data": q}).encode(), timeout=240)
+    ut = []
+    for e in d["elements"]:
+        t = e.get("tags", {})
+        c = e if "lat" in e else e.get("center", {})
+        if "lat" not in c:
+            continue
+        ut.append({"id": f"o{e['type'][0]}{e['id']}", "navn": t.get("name"), "kat": "t" if t.get("natural") == "peak" else "u",
+                   "lat": c["lat"], "lon": c["lon"], "moh": tolk_hoyde(t.get("ele")), "ca": 0})
+    print(f"OpenStreetMap: {len(ut)} ({sum(1 for p in ut if p['moh'] is not None)} med høyde)")
+    return ut
+
+
+# ---------------------------------------------------------------- stedsnavn
+def rutenett(bbox, kommuner):
+    x0, y0, x1, y1 = bbox
+    lat = y0 + STEG_M / 2 / 111200
+    ut = []
+    while lat < y1 + STEG_M / 111200:
+        mx, my = meter_per_grad(lat)
+        lon = x0 + STEG_M / 2 / mx
+        while lon < x1 + STEG_M / mx:
+            # Ta med ruta hvis noe av den ligger i fylket (prøver 7x7 punkter)
+            if any(kommune_for(lon + i * STEG_M / 6 / mx, lat + j * STEG_M / 6 / my, kommuner) for i in range(-3, 4) for j in range(-3, 4)):
+                ut.append((lon, lat))
+            lon += STEG_M / mx
+        lat += STEG_M / my
+    return ut
+
+
+def tolk_sted(n):
+    if n.get("stedstatus") not in (None, "aktiv"):
+        return None
+    p = n.get("representasjonspunkt") or {}
+    navn = next((s.get("skrivemåte") for s in n.get("stedsnavn") or [] if s.get("skrivemåte")), None)
+    kat = TYPER.get(n.get("navneobjekttype"))
+    if not kat or not navn or p.get("nord") is None:
+        return None
+    return {"id": f"k{n['stedsnummer']}", "navn": navn, "kat": kat, "lat": p["nord"], "lon": p["øst"], "moh": None, "ca": 1}
+
+
+def hent_rute(r):
+    lon, lat = r
+    ut, side = [], 1
+    while True:
+        q = urllib.parse.urlencode({"nord": round(lat, 5), "ost": round(lon, 5), "koordsys": 4258, "utkoordsys": 4258,
+                                    "radius": RADIUS_M, "treffPerSide": 500, "side": side})
+        d = hent(f"{STEDSNAVN}?{q}")
+        ut += d.get("navn") or []
+        if side * 500 >= d["metadata"]["totaltAntallTreff"]:
+            return ut
+        side += 1
+
+
+def hent_stedsnavn(ruter):
+    teller, sett, ut = Counter(), set(), []
+    with ThreadPoolExecutor(4) as ex:
+        for i, navn in enumerate(ex.map(hent_rute, ruter)):
+            for n in navn:
+                if n.get("stedsnummer") in sett:
+                    continue
+                sett.add(n.get("stedsnummer"))
+                teller[n.get("navneobjekttype")] += 1
+                p = tolk_sted(n)
+                if p:
+                    ut.append(p)
+            if i % 50 == 0:
+                print(f"  rute {i + 1}/{len(ruter)}: {len(ut)}", flush=True)
+    print("Stedsnavn etter type:", dict(teller.most_common(45)))
+    print(f"Kartverket: {len(ut)} aktuelle")
+    return ut
+
+
+# ---------------------------------------------------------------- sammenstilling
+def norm(navn):
+    return re.sub(r"[^a-zæøå]", "", (navn or "").lower())
+
+
+def sla_sammen(osm, sted):
+    """OpenStreetMap først (ligger som regel på selve toppen), så stedsnavn som mangler."""
+    nett, ut = {}, []
+
+    def rute(p):
+        return int(p["lat"] / 0.005), int(p["lon"] / 0.01)
+
+    # Navngitte før navnløse, topper før utsiktspunkter
+    for p in sorted(osm, key=lambda p: (p["navn"] is None, p["kat"] != "t", p["moh"] is None)) + sted:
+        a, b = rute(p)
+        dublett = False
+        for q in (q for i in range(-1, 2) for j in range(-1, 2) for q in nett.get((a + i, b + j), [])):
+            d = avstand(p, q)
+            if d < SAMME_STED_M and (p["kat"] == q["kat"] or not p["navn"]) or (p["navn"] and d < SAMME_NAVN_M and norm(p["navn"]) == norm(q["navn"])):
+                dublett = True
+                break
+        if not dublett:
+            nett.setdefault((a, b), []).append(p)
+            ut.append(p)
+    return ut
+
+
+def fyll_hoyder(punkter):
+    """Høyeste av punktet og åtte punkter 60 m rundt. Merkes som omtrentlig."""
+    mangler = [p for p in punkter if p["moh"] is None]
+    prover = []
+    for p in mangler:
+        mx, my = meter_per_grad(p["lat"])
+        for v in range(9):
+            r = 60 if v else 0
+            a = math.radians(45 * v)
+            prover.append((p, [round(p["lon"] + r * math.cos(a) / mx, 6), round(p["lat"] + r * math.sin(a) / my, 6)]))
+    bunker = [prover[i:i + 45] for i in range(0, len(prover), 45)]
+
+    def bunke(b):
+        q = urllib.parse.urlencode({"koordsys": 4258, "punkter": json.dumps([x[1] for x in b], separators=(",", ":"))})
+        d = hent(f"{HOYDE}?{q}")
+        return list(zip((x[0] for x in b), (x.get("z") for x in d["punkter"])))
+
+    with ThreadPoolExecutor(4) as ex:
+        for svar in ex.map(bunke, bunker):
+            for p, z in svar:
+                if z is not None:
+                    p["moh"] = max(p["moh"] or 0, round(z))
+                    p["ca"] = 1
+    print(f"Høyder hentet: {len(mangler)}, fortsatt uten: {sum(1 for p in punkter if p['moh'] is None)}")
+
+
+def main():
+    utfil = sys.argv[1] if len(sys.argv) > 1 else "data/topper.json"
+    kommuner = hent_kommuner()
+    bbox = (min(k["bbox"][0] for k in kommuner), min(k["bbox"][1] for k in kommuner),
+            max(k["bbox"][2] for k in kommuner), max(k["bbox"][3] for k in kommuner))
+    osm = hent_osm(bbox)
+    ruter = rutenett(bbox, kommuner)
+    print(f"Rutenett: {len(ruter)} ruter")
+    alle = osm + hent_stedsnavn(ruter)
+    for p in alle:
+        p["kommune"] = kommune_for(p["lon"], p["lat"], kommuner)
+    inne = [p for p in alle if p["kommune"]]
+    punkter = sla_sammen([p for p in inne if p["id"][0] == "o"], [p for p in inne if p["id"][0] == "k"])
+    fyll_hoyder(punkter)
+    if sum(1 for p in punkter if p["kat"] == "t") < 500:
+        raise SystemExit(f"Mistenkelig få topper ({len(punkter)}). Beholder gamle data.")
+    punkter.sort(key=lambda p: p["id"])
+    navn = sorted({p["kommune"] for p in punkter})
+    meta = {"laget": datetime.now(timezone.utc).strftime("%Y-%m-%d"), "omrade": "Agder",
+            "topper": sum(1 for p in punkter if p["kat"] == "t"), "utsikt": sum(1 for p in punkter if p["kat"] == "u"),
+            "felt": ["id", "navn", "kat", "lat", "lon", "moh", "ca", "kommune"]}
+    rader = [[p["id"], p["navn"], p["kat"], round(p["lat"], 5), round(p["lon"], 5), p["moh"], p["ca"], navn.index(p["kommune"])] for p in punkter]
+    with open(utfil, "w", encoding="utf-8") as f:
+        f.write('{"meta":' + json.dumps(meta, ensure_ascii=False) + ',\n"kommuner":' + json.dumps(navn, ensure_ascii=False) + ',\n"punkter":[\n')
+        f.write(",\n".join(json.dumps(r, ensure_ascii=False, separators=(",", ":")) for r in rader) + "\n]}\n")
+    print("Ferdig:", meta)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,49 @@
+name: Bygg toppdata
+
+# Henter topper og utsiktspunkter i Agder (Kartverket, OpenStreetMap) og lagrer data/topper.json.
+# Kjører den 5. annenhver måned, når skriptet endres, eller manuelt (Actions → Bygg toppdata → Run workflow).
+on:
+  schedule:
+    - cron: "23 3 5 */2 *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "tools/build_topper.py"
+      - ".github/workflows/data.yml"
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: toppdata
+  cancel-in-progress: false
+
+jobs:
+  bygg:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Hent og bygg
+        run: python -u tools/build_topper.py data/topper.json
+      - name: Lagre hvis endret
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/topper.json
+          if git diff --cached --quiet; then
+            echo "Ingen endring i data."
+          else
+            git commit -m "Toppdata: oppdatert $(date -u +%Y-%m-%d)"
+            git pull --rebase origin main
+            git push origin HEAD:main
+            # Push med GITHUB_TOKEN starter ikke Pages av seg selv, så be om et nytt bygg.
+            gh api -X POST "repos/${GITHUB_REPOSITORY}/pages/builds" || echo "Kunne ikke starte Pages-bygg"
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
