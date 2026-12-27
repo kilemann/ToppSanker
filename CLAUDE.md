@@ -21,5 +21,7 @@ Nettside: https://kilemann.github.io/ToppSanker/
 - `?v=X.Y.Z` i `index.html` og i alle `import` i `js/*.js`
 - `js/version.js`, `sw.js` (`V`), `package.json`, `CHANGELOG.md` (øverst), versjonslista i `index.html`, `README.md` (tittel)
 
+Ikke bytt versjon med søk og erstatt på hele filer: `wmts/1.0.0` i `js/app.js` er Kartverkets versjon.
+
 ## Tester
 `npm test`. Kan ikke testes her: GPS ute, og skriving til GitHub med ekte nøkkel.

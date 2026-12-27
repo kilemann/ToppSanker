@@ -1,4 +1,4 @@
-# ToppSanker v1.0.1
+# ToppSanker v1.0.2
 
 Loggfør turer til topper og utsiktspunkter i Agder.
 

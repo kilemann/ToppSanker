@@ -1,13 +1,14 @@
-import { VERSION } from './version.js?v=1.0.1';
+import { VERSION } from './version.js?v=1.0.2';
 import {
   esc, KAT, avstandTekst, hoydeTekst, navnFor, lesTopper, naermeste, sok, levende, nyId, iDag, datoTekst, avtrykk,
   kobleTurer, gyldigData, flett, statistikk, vardeSvg,
-} from './logikk.js?v=1.0.1';
-import * as lager from './lager.js?v=1.0.1';
-import { synk, sjekkNokkel } from './github.js?v=1.0.1';
+} from './logikk.js?v=1.0.2';
+import * as lager from './lager.js?v=1.0.2';
+import { synk, sjekkNokkel } from './github.js?v=1.0.2';
 
 const $ = (id) => document.getElementById(id);
-const TOPO = 'https://cache.kartverket.no/v1/wmts/1.0.1/topo/default/webmercator/{z}/{y}/{x}.png';
+// 1.0.0 er WMTS-versjonen hos Kartverket, ikke appens versjon
+const TOPO = 'https://cache.kartverket.no/v1/wmts/1.0.0/topo/default/webmercator/{z}/{y}/{x}.png';
 $('versionTop').textContent = 'v' + VERSION;
 
 let data = lager.lesData();

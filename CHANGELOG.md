@@ -1,5 +1,9 @@
 # Endringslogg – ToppSanker
 
+## [1.0.2] – 2026-12-27
+- Rettet: kartbildene ble ikke vist. Versjonsbyttet i 1.0.1 hadde også endret WMTS-versjonen i Kartverkets adresse.
+- Ny test som låser kartadressen.
+
 ## [1.0.1] – 2026-12-27
 - Utzoomet viser kartet den høyeste toppen i hvert område, ikke bare de høyeste i nord.
 - Kartet starter rundt Kristiansand og husker siden der du var sist.

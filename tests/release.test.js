@@ -28,3 +28,6 @@ test('alle filer i index.html, manifestet og fontene finnes', () => {
 test('navn, versjon og (i)-knapp øverst til venstre', () => {
   assert.match(les('index.html'), /class="ai-row">[\s\S]*?ToppSanker<span class="ai-ver" id="versionTop">[\s\S]*?id="aiBtn"/);
 });
+test('kartadressen har Kartverkets WMTS-versjon, ikke appens', () => {
+  assert.ok(les('js/app.js').includes('https://cache.kartverket.no/v1/wmts/1.0.0/topo/default/webmercator/{z}/{y}/{x}.png'));
+});

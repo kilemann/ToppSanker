@@ -1,5 +1,5 @@
 // ToppSanker service worker: appen, toppene og kart du har sett, virker uten dekning.
-const V = '1.0.1';
+const V = '1.0.2';
 const SKALL = `toppsanker-skall-${V}`, DATA = 'toppsanker-data', FLISER = 'toppsanker-fliser';
 const MAKS_FLISER = 2500;
 const FILER = ['./', `css/app.css?v=${V}`, ...['app', 'logikk', 'lager', 'github', 'version'].map((f) => `js/${f}.js?v=${V}`),
@@ -43,7 +43,7 @@ async function flis(e) {
     })().catch(() => {}));
     return r.clone();
   }
-  return r;
+  return fetch(e.request);
 }
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
