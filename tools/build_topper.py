@@ -10,14 +10,14 @@ Kilder:
 
 Kjør: python3 tools/build_topper.py [utfil]
 """
+import http.client
 import json
 import math
 import re
 import sys
+import threading
 import time
-import urllib.error
 import urllib.parse
-import urllib.request
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
@@ -44,19 +44,44 @@ def avstand(a, b):
     return math.hypot((a["lon"] - b["lon"]) * mx, (a["lat"] - b["lat"]) * my)
 
 
-def hent(url, data=None, timeout=120, forsok=5):
+_traad = threading.local()
+
+
+def _kall(url, data, timeout):
+    """Ett kall på en åpen forbindelse per tråd. Kartverket slutter å svare hvis vi åpner hundrevis av nye."""
+    u = urllib.parse.urlsplit(url)
+    if not hasattr(_traad, "til"):
+        _traad.til = {}
+    c = _traad.til.get(u.netloc)
+    if c is None:
+        c = _traad.til[u.netloc] = http.client.HTTPSConnection(u.netloc, timeout=timeout)
+    try:
+        hode = {"User-Agent": UA, "Accept": "application/json"}
+        if data:
+            hode["Content-Type"] = "application/x-www-form-urlencoded"
+        c.request("POST" if data else "GET", f"{u.path}?{u.query}" if u.query else u.path, body=data, headers=hode)
+        r = c.getresponse()
+        return r.status, r.read()
+    except Exception:
+        _traad.til.pop(u.netloc, None)
+        c.close()
+        raise
+
+
+def hent(url, data=None, timeout=30, forsok=7):
     for i in range(forsok):
         try:
-            req = urllib.request.Request(url, data=data, headers={"User-Agent": UA, "Accept": "application/json"})
-            with urllib.request.urlopen(req, timeout=timeout) as r:
-                return json.load(r)
-        except urllib.error.HTTPError as e:
-            if e.code in (400, 404, 422) or i == forsok - 1:
-                raise RuntimeError(f"{e.code} {e.read()[:200]!r} {url[:200]}") from e
-        except Exception:  # noqa: BLE001
-            if i == forsok - 1:
-                raise
-        time.sleep(4 * (i + 1) ** 2)
+            status, svar = _kall(url, data, timeout)
+            if status == 200:
+                return json.loads(svar)
+            feil = f"HTTP {status} {svar[:200]!r}"
+            if status in (400, 404, 422):
+                raise SystemExit(f"{feil} {url[:200]}")
+        except (OSError, http.client.HTTPException, ValueError) as e:
+            feil = repr(e)
+        print(f"  Forsøk {i + 1}: {feil[:160]} ({urllib.parse.urlsplit(url).netloc})", flush=True)
+        time.sleep(min(60, 5 * 2 ** i))
+    raise RuntimeError(f"Ga opp: {feil} {url[:200]}")
 
 
 # ---------------------------------------------------------------- kommuner
@@ -168,6 +193,7 @@ def hent_rute(r):
     while True:
         q = urllib.parse.urlencode({"nord": round(lat, 5), "ost": round(lon, 5), "koordsys": 4258, "utkoordsys": 4258,
                                     "radius": RADIUS_M, "treffPerSide": 500, "side": side})
+        time.sleep(0.1)
         d = hent(f"{STEDSNAVN}?{q}")
         ut += d.get("navn") or []
         if side * 500 >= d["metadata"]["totaltAntallTreff"]:
@@ -177,7 +203,7 @@ def hent_rute(r):
 
 def hent_stedsnavn(ruter):
     teller, sett, ut = Counter(), set(), []
-    with ThreadPoolExecutor(6) as ex:
+    with ThreadPoolExecutor(2) as ex:
         for i, navn in enumerate(ex.map(hent_rute, ruter)):
             for n in navn:
                 if n.get("stedsnummer") in sett:
@@ -238,7 +264,7 @@ def fyll_hoyder(punkter):
         d = hent(f"{HOYDE}?{q}")
         return list(zip((x[0] for x in b), (x.get("z") for x in d["punkter"])))
 
-    with ThreadPoolExecutor(6) as ex:
+    with ThreadPoolExecutor(2) as ex:
         for svar in ex.map(bunke, bunker):
             for p, z in svar:
                 if z is not None:
