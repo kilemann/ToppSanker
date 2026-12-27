@@ -1,6 +1,6 @@
 {
   "name": "toppsanker",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "ToppSanker – loggfør turer til topper og utsiktspunkter i Agder",
   "type": "module",
   "private": true,

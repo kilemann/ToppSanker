@@ -1,13 +1,13 @@
-import { VERSION } from './version.js?v=1.0.0';
+import { VERSION } from './version.js?v=1.0.1';
 import {
   esc, KAT, avstandTekst, hoydeTekst, navnFor, lesTopper, naermeste, sok, levende, nyId, iDag, datoTekst, avtrykk,
   kobleTurer, gyldigData, flett, statistikk, vardeSvg,
-} from './logikk.js?v=1.0.0';
-import * as lager from './lager.js?v=1.0.0';
-import { synk, sjekkNokkel } from './github.js?v=1.0.0';
+} from './logikk.js?v=1.0.1';
+import * as lager from './lager.js?v=1.0.1';
+import { synk, sjekkNokkel } from './github.js?v=1.0.1';
 
 const $ = (id) => document.getElementById(id);
-const TOPO = 'https://cache.kartverket.no/v1/wmts/1.0.0/topo/default/webmercator/{z}/{y}/{x}.png';
+const TOPO = 'https://cache.kartverket.no/v1/wmts/1.0.1/topo/default/webmercator/{z}/{y}/{x}.png';
 $('versionTop').textContent = 'v' + VERSION;
 
 let data = lager.lesData();
@@ -54,11 +54,11 @@ document.addEventListener('click', (e) => {
 });
 
 /* ---------- Kart ---------- */
-const kart = L.map('kart', { zoomControl: false, minZoom: 7, maxZoom: 18 }).setView([58.55, 7.9], 9);
+const kart = L.map('kart', { zoomControl: false, minZoom: 7, maxZoom: 18 }).setView([58.25, 7.95], 10);
+try { const u = JSON.parse(localStorage.getItem('toppsanker.utsnitt')); if (u) kart.setView(u.slice(0, 2), u[2]); } catch { /* starter rundt Kristiansand */ }
 L.tileLayer(TOPO, { maxZoom: 18, maxNativeZoom: 18, attribution: '© <a href="https://www.kartverket.no/">Kartverket</a> · © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(kart);
 const lerret = L.canvas({ tolerance: 10, padding: 0.2 });
 const lag = L.layerGroup().addTo(kart);
-const MAKS_PRIKKER = 900;
 
 function tegnKart() {
   lag.clearLayers();
@@ -76,9 +76,15 @@ function tegnKart() {
       }).on('click', () => visTopp(p.id)).addTo(lag);
     } else if (filter !== 'besokt') ubesokt.push(p);
   }
-  // Utzoomet vises bare de høyeste, så kartet kan leses
-  const maks = zoom < 9 ? 80 : zoom < 10 ? 160 : zoom < 11 ? 300 : MAKS_PRIKKER;
-  if (ubesokt.length > maks) { skjult = ubesokt.length - maks; ubesokt = ubesokt.sort((a, b) => (b.moh || 0) - (a.moh || 0)).slice(0, maks); }
+  // Utzoomet vises bare den høyeste toppen i hver rute på 44 x 44 piksler, så kartet kan leses overalt
+  if (zoom < 12) {
+    const ruter = new Map();
+    for (const p of ubesokt) {
+      const xy = kart.project([p.lat, p.lon], zoom), k = `${Math.floor(xy.x / 44)},${Math.floor(xy.y / 44)}`;
+      if (!ruter.has(k) || (p.moh || 0) > (ruter.get(k).moh || 0)) ruter.set(k, p);
+    }
+    skjult = ubesokt.length - ruter.size; ubesokt = [...ruter.values()];
+  }
   for (const p of ubesokt) {
     L.circleMarker([p.lat, p.lon], { renderer: lerret, radius: zoom < 11 ? 4.5 : 7, weight: 2, color: '#fff', fillColor: p.kat === 'u' ? '#1F66B0' : '#2C5148', fillOpacity: 1 })
       .on('click', (e) => { L.DomEvent.stopPropagation(e); visTopp(p.id); }).addTo(lag);
@@ -86,7 +92,10 @@ function tegnKart() {
   $('hint').textContent = skjult ? 'Zoom inn for å se flere topper' : '';
 }
 let tegnTimer;
-kart.on('moveend', () => { clearTimeout(tegnTimer); tegnTimer = setTimeout(tegnKart, 60); });
+kart.on('moveend', () => {
+  const m = kart.getCenter();
+  try { localStorage.setItem('toppsanker.utsnitt', JSON.stringify([m.lat, m.lng, kart.getZoom()])); } catch { /* */ }
+  clearTimeout(tegnTimer); tegnTimer = setTimeout(tegnKart, 60); });
 $('filter').addEventListener('change', tegnKart);
 kart.on('contextmenu', (e) => nyttPunkt({ lat: e.latlng.lat, lon: e.latlng.lng }));
 

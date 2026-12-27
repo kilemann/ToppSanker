@@ -1,5 +1,9 @@
 # Endringslogg – ToppSanker
 
+## [1.0.1] – 2026-12-27
+- Utzoomet viser kartet den høyeste toppen i hvert område, ikke bare de høyeste i nord.
+- Kartet starter rundt Kristiansand og husker siden der du var sist.
+
 ## [1.0.0] – 2026-12-27
 - Kart (Kartverket topo) med topper og utsiktspunkter i Agder fra OpenStreetMap og Kartverkets stedsnavn.
 - «Jeg er på toppen»: finner nærmeste topper med GPS.
