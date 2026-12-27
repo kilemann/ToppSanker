@@ -9,7 +9,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="vendor/leaflet.css">
-  <link rel="stylesheet" href="css/app.css?v=1.1.0">
+  <link rel="stylesheet" href="css/app.css?v=1.2.0">
 </head>
 <body>
   <header class="topbar">
@@ -44,12 +44,14 @@
           <div class="rad"><button type="button" class="knapp" id="plasserOk">Velg dette stedet</button><button type="button" class="knapp lett" data-lukk>Avbryt</button></div></div>
       </div>
     </section>
+    <section class="fane rull" id="faneForslag" aria-label="Forslag til tur" hidden></section>
     <section class="fane rull" id="faneTurer" aria-label="Turer" hidden></section>
     <section class="fane rull" id="faneTall" aria-label="Statistikk" hidden></section>
   </main>
 
   <nav class="faner" aria-label="Hovedmeny">
     <button type="button" data-fane="Kart" aria-current="page"><svg viewBox="0 0 24 24"><path d="M3 6l6-2.5 6 2.5 6-2.5v15L15 21l-6-2.5L3 21zM9 3.5v15M15 6v15"/></svg>Kart</button>
+    <button type="button" data-fane="Forslag"><svg viewBox="0 0 24 24"><path d="M2.5 20L9 9l4 6 2.5-3.5L21.5 20zM9 9V3.5l4.5 1.7L9 7"/></svg>Forslag</button>
     <button type="button" data-fane="Turer"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>Turer</button>
     <button type="button" data-fane="Tall"><svg viewBox="0 0 24 24"><path d="M4 21V11M10 21V4M16 21v-7M22 21H2"/></svg>Statistikk</button>
   </nav>
@@ -117,6 +119,7 @@
         <li><b>På toppen:</b> trykk «Jeg er på toppen». Mobilen finner de nærmeste toppene, og du velger riktig.</li>
         <li><b>Gamle turer:</b> trykk på en topp i kartet, eller søk den opp, og velg «Logg tur». Sett datoen selv.</li>
         <li><b>Mangler toppen?</b> Trykk pluss-knappen på kartet, dra kartet til krysset står på toppen og gi den navn. Du kan også holde fingeren på kartet. Egne punkter er hvite med grønn kant.</li>
+        <li><b>Forslag:</b> velg et område, så foreslår appen topper du ikke har logget. Avstanden er luftlinje fra stedet du valgte, så turen blir lengre å gå. Topper med sti innen 100 m kommer først. Sti er hentet fra OpenStreetMap og kan mangle eller være feil, så sjekk kartet før du går.</li>
         <li><b>Varden:</b> toppene du har vært på får en varde. Den vokser når du kommer tilbake, opptil fjerde tur.</li>
       </ul>
       <h3>Uten dekning</h3>
@@ -127,6 +130,7 @@
       <p>Toppene kommer fra <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (© bidragsyterne, ODbL) og Kartverkets stedsnavn. Der kilden mangler høyde, er den hentet fra Kartverkets høydedata og merket «ca.». Kart © Kartverket. <span id="dataInfo"></span></p>
       <h3>Versjoner</h3>
       <div class="ai-vlog">
+        <b>v1.2.0</b><span>Ny fane med turforslag: velg et område og få topper du ikke har logget.</span>
         <b>v1.1.0</b><span>Pluss-knapp for egne topper og utsiktspunkter. De kan også redigeres og flyttes.</span>
         <b>v1.0.2</b><span>Rettet: kartbildene fra Kartverket ble ikke vist.</span>
         <b>v1.0.1</b><span>Bedre utvalg av topper når kartet er zoomet ut, og kartet husker hvor du var.</span>
@@ -138,6 +142,6 @@
   <div class="melding" id="melding" role="status" hidden></div>
 
   <script src="vendor/leaflet.js"></script>
-  <script type="module" src="js/app.js?v=1.1.0"></script>
+  <script type="module" src="js/app.js?v=1.2.0"></script>
 </body>
 </html>

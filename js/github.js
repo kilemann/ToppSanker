@@ -1,5 +1,5 @@
 // Leser og skriver data/turer.json i repoet via GitHub-API-et, med egen nøkkel på enheten.
-import { tilBase64, fraBase64, tilOffentlig, flett, gyldigData } from './logikk.js?v=1.1.0';
+import { tilBase64, fraBase64, tilOffentlig, flett, gyldigData } from './logikk.js?v=1.2.0';
 
 export const REPO = 'kilemann/ToppSanker';
 const STI = 'data/turer.json';

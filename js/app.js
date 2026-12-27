@@ -1,10 +1,10 @@
-import { VERSION } from './version.js?v=1.1.0';
+import { VERSION } from './version.js?v=1.2.0';
 import {
   esc, KAT, avstandTekst, hoydeTekst, navnFor, lesTopper, naermeste, sok, levende, nyId, iDag, datoTekst, avtrykk,
-  kobleTurer, gyldigData, flett, statistikk, vardeSvg,
-} from './logikk.js?v=1.1.0';
-import * as lager from './lager.js?v=1.1.0';
-import { synk, sjekkNokkel } from './github.js?v=1.1.0';
+  kobleTurer, gyldigData, flett, statistikk, vardeSvg, foreslaa, retning,
+} from './logikk.js?v=1.2.0';
+import * as lager from './lager.js?v=1.2.0';
+import { synk, sjekkNokkel } from './github.js?v=1.2.0';
 
 const $ = (id) => document.getElementById(id);
 // 1.0.0 er WMTS-versjonen hos Kartverket, ikke appens versjon
@@ -115,6 +115,7 @@ function regnUt() {
 function oppdater() {
   regnUt(); tegnKart();
   if (valgt) { if (perId.has(valgt)) tegnArk(); else lukk(); }
+  if (visFane === 'Forslag') tegnForslag();
   if (visFane === 'Turer') tegnTurer();
   if (visFane === 'Tall') tegnTall();
 }
@@ -193,12 +194,14 @@ function visTopp(id, flytt = false) {
   }
 }
 const kastHtml = (n) => (n ? `<span class="kast" role="img" aria-label="Terningkast ${n}">${n}</span>` : '');
+const stiTekst = (p) => (p.sti == null ? '' : p.sti ? 'Sti i nærheten' : 'Ingen kjent sti');
+const veiHtml = (p) => `<a class="lenke" href="https://www.google.com/maps/dir/?api=1&amp;destination=${p.lat},${p.lon}" target="_blank" rel="noopener">Veibeskrivelse</a>`;
 let arkBilder = [];
 function tegnArk() {
   const p = perId.get(valgt), turer = perTopp.get(valgt) || [];
   $('ark').innerHTML = `<div class="hode"><h2>${esc(navnFor(p))}</h2><button type="button" class="kryss" data-lukk aria-label="Lukk">✕</button></div>
-    <p class="under">${esc([p.navn || p.egen ? KAT[p.kat] : '', hoydeTekst(p), p.kommune].filter(Boolean).join(', '))}</p>
-    <button type="button" class="knapp" data-logg>${turer.length ? 'Logg ny tur' : 'Logg tur'}</button>
+    <p class="under">${esc([p.navn || p.egen ? KAT[p.kat] : '', hoydeTekst(p), p.kommune, stiTekst(p)].filter(Boolean).join(', '))}</p>
+    <div class="rad"><button type="button" class="knapp" data-logg>${turer.length ? 'Logg ny tur' : 'Logg tur'}</button>${veiHtml(p)}</div>
     ${p.egen ? `<div class="rad egenrad"><button type="button" class="lenke" data-endrepunkt>Rediger punkt</button><button type="button" class="lenke" data-flyttpunkt>Flytt</button>${turer.length ? '' : '<button type="button" class="lenke fare" data-slettpunkt>Slett punkt</button>'}</div>` : ''}
     ${turer.length ? '<h3>' + (turer.length === 1 ? '1 tur' : turer.length + ' turer') + '</h3>' : ''}
     ${turer.map((t) => `<div class="tur"><div class="turhode"><span>${datoTekst(t.dato)}</span>${kastHtml(t.terning)}</div>
@@ -303,22 +306,33 @@ $('turSkjema').addEventListener('submit', async (e) => {
 /* ---------- Egne punkter ---------- */
 let nyPos = null;     // stedet skjemaet gjelder
 let punktValg = {};   // { p: punktet som endres, navn: forslag til navn }
-let plasserValg = {};
+let plasserValg = {}, sirkel = null;
 function plasser(valg = {}) {
   plasserValg = valg;
   byttFane('Kart');
+  if (valg.omraade) {
+    sirkel = L.circle(kart.getCenter(), { radius: forslag.radius, weight: 2, color: '#C9301C', fillOpacity: 0.06, interactive: false }).addTo(kart);
+    kart.fitBounds(sirkel.getBounds(), { animate: false });
+  }
   if (valg.p) kart.setView([valg.p.lat, valg.p.lon], Math.max(kart.getZoom(), 15), { animate: false });
   plasserHint();
   $('toppBtn').hidden = $('nyBtn').hidden = $('posBtn').hidden = true;
   apne('plasser');
 }
 function plasserHint() {
-  $('plasserTekst').textContent = kart.getZoom() < 13 ? 'Zoom inn og dra kartet til krysset står på stedet.' : `Dra kartet til krysset står der ${plasserValg.p ? navnFor(plasserValg.p) : 'punktet'} skal være.`;
+  $('plasserOk').textContent = plasserValg.omraade ? 'Finn turer her' : 'Velg dette stedet';
+  if (plasserValg.omraade) $('plasserTekst').textContent = 'Dra kartet til sirkelen dekker området du vil gå i.';
+  else $('plasserTekst').textContent = kart.getZoom() < 13 ? 'Zoom inn og dra kartet til krysset står på stedet.' : `Dra kartet til krysset står der ${plasserValg.p ? navnFor(plasserValg.p) : 'punktet'} skal være.`;
 }
 kart.on('zoomend', plasserHint);
-function plasserFerdig() { $('toppBtn').hidden = $('nyBtn').hidden = $('posBtn').hidden = false; }
+kart.on('move', () => sirkel?.setLatLng(kart.getCenter()));
+function plasserFerdig() { sirkel?.remove(); sirkel = null; $('toppBtn').hidden = $('nyBtn').hidden = $('posBtn').hidden = false; }
 $('nyBtn').addEventListener('click', () => plasser());
-$('plasserOk').addEventListener('click', () => { const m = kart.getCenter(); apnePunkt({ lat: m.lat, lon: m.lng }, { ...plasserValg, nyttSted: true }); });
+$('plasserOk').addEventListener('click', async () => {
+  const m = kart.getCenter();
+  if (plasserValg.omraade) { await lukk(stabel.length); settForslag({ pos: { lat: m.lat, lon: m.lng }, gps: false }); byttFane('Forslag'); return; }
+  apnePunkt({ lat: m.lat, lon: m.lng }, { ...plasserValg, nyttSted: true });
+});
 
 async function apnePunkt(pos, valg = {}) {
   if (stabel.at(-1)?.id === 'punktDialog') return;
@@ -399,6 +413,56 @@ $('gpsInnhold').addEventListener('click', (e) => {
   if (b && 'ny' in b.dataset) apnePunkt(sistePos);
 });
 
+/* ---------- Turforslag ---------- */
+const VISES = 3;
+let forslag = { pos: null, gps: false, radius: 4000, kat: '', froe: iDag(), fra: 0 };
+try { forslag = { ...forslag, ...JSON.parse(localStorage.getItem('toppsanker.forslag') || '{}'), froe: iDag(), fra: 0 }; } catch { /* standard */ }
+function settForslag(ny) {
+  forslag = { ...forslag, fra: 0, ...ny };
+  const { pos, gps, radius, kat } = forslag;
+  try { localStorage.setItem('toppsanker.forslag', JSON.stringify({ pos, gps, radius, kat })); } catch { /* */ }
+}
+/** Navnløse punkter får navn etter nærmeste topp. */
+function naerNavn(p) {
+  const n = naermeste(p, punkter, 1500, 30).find((x) => x.p.navn);
+  return n ? `${KAT[p.kat]} ved ${n.p.navn}` : navnFor(p);
+}
+function tegnForslag() {
+  const { pos, gps, radius, kat, froe } = forslag, valg = (liste, v) => liste.map(([a, b]) => `<option value="${a}"${String(a) === String(v) ? ' selected' : ''}>${b}</option>`).join('');
+  const alle = pos ? foreslaa(pos, punkter, perTopp, { radius, kat, froe }) : [];
+  if (forslag.fra >= alle.length) forslag.fra = 0;
+  const vis = alle.slice(forslag.fra, forslag.fra + VISES);
+  const sted = pos && naermeste(pos, punkter, 4000, 30).find((x) => x.p.kommune)?.p.kommune;
+  $('faneForslag').innerHTML = `<h2>Forslag til tur</h2><p class="under">Topper du ikke har logget ennå.</p>
+    <div class="omraade"><button type="button" class="knapp" data-her>Der jeg er nå</button><button type="button" class="knapp lett" data-kart>Velg på kartet</button>
+      <label>Innenfor<select id="fRadius">${valg([[2000, '2 km'], [4000, '4 km'], [8000, '8 km'], [15000, '15 km']], radius)}</select></label>
+      <label>Type<select id="fKat">${valg([['', 'Alle'], ['t', 'Topper'], ['u', 'Utsiktspunkter']], kat)}</select></label></div>
+    ${!pos ? '' : !punkter.length ? '<p>Laster topper …</p>' : `<p class="liten">${alle.length ? `${alle.length} ${alle.length === 1 ? 'forslag' : 'mulige turer'}` : 'Ingen turer igjen'} innen ${radius / 1000} km ${gps ? 'fra der du var' : 'fra stedet du valgte'}${sted ? ` i ${esc(sted)}` : ''}, i luftlinje.</p>`}
+    ${vis.map(({ p, m }) => `<div class="forslag"><h3>${esc(p.navn || naerNavn(p))}</h3><p>${esc([p.navn ? KAT[p.kat] : '', hoydeTekst(p), stiTekst(p)].filter(Boolean).join(', '))}</p><p>${avstandTekst(m)} mot ${retning(pos, p)}</p>
+      <div class="rad"><button type="button" class="lenke" data-id="${esc(p.id)}">Vis på kartet</button>${veiHtml(p)}</div></div>`).join('')}
+    ${alle.length > VISES ? '<button type="button" class="knapp lett" data-andre>Vis andre forslag</button>' : ''}
+    ${pos && punkter.length && !alle.length ? '<p>Prøv en større avstand, en annen type eller et annet område.</p>' : ''}`;
+}
+$('faneForslag').addEventListener('change', (e) => {
+  settForslag(e.target.id === 'fRadius' ? { radius: Number(e.target.value) } : { kat: e.target.value });
+  const id = e.target.id; tegnForslag(); $(id).focus();
+});
+$('faneForslag').addEventListener('click', async (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.dataset.id) { byttFane('Kart'); visTopp(b.dataset.id, true); }
+  if ('andre' in b.dataset) { forslag.fra += VISES; tegnForslag(); $('faneForslag').scrollTop = 0; }
+  if ('kart' in b.dataset) {
+    if (forslag.pos) { byttFane('Kart'); kart.setView([forslag.pos.lat, forslag.pos.lon], kart.getZoom(), { animate: false }); }
+    plasser({ omraade: true });
+  }
+  if ('her' in b.dataset) {
+    b.disabled = true; b.textContent = 'Finner posisjonen …';
+    try { const p = await finnPosisjon(); settForslag({ pos: { lat: p.lat, lon: p.lon }, gps: true }); } catch (err) { meld(err.message, 6000); }
+    if (visFane === 'Forslag') tegnForslag();
+  }
+});
+
 /* ---------- Søk ---------- */
 function visSok() {
   const q = $('sok').value.trim(), treff = sok(punkter, q);
@@ -422,9 +486,10 @@ document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.sokrad
 /* ---------- Faner ---------- */
 function byttFane(navn) {
   visFane = navn;
-  for (const f of ['Kart', 'Turer', 'Tall']) $('fane' + f).hidden = f !== navn;
+  for (const f of ['Kart', 'Forslag', 'Turer', 'Tall']) $('fane' + f).hidden = f !== navn;
   for (const b of document.querySelectorAll('.faner button')) { if (b.dataset.fane === navn) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }
   if (navn === 'Kart') kart.invalidateSize();
+  if (navn === 'Forslag') tegnForslag();
   if (navn === 'Turer') tegnTurer();
   if (navn === 'Tall') tegnTall();
 }

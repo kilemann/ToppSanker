@@ -16,7 +16,7 @@ export const navnFor = (p) => p.navn || KAT[p.kat] || 'Topp';
 
 /** Radene i data/topper.json -> objekter. */
 export function lesTopper(j) {
-  return j.punkter.map(([id, navn, kat, lat, lon, moh, ca, k]) => ({ id, navn, kat, lat, lon, moh, ca: !!ca, kommune: j.kommuner[k] || '' }));
+  return j.punkter.map(([id, navn, kat, lat, lon, moh, ca, k, sti]) => ({ id, navn, kat, lat, lon, moh, ca: !!ca, sti: sti === undefined ? null : !!sti, kommune: j.kommuner[k] || '' }));
 }
 
 /** Nærmeste punkter innen maks meter, nærmest først. */
@@ -37,6 +37,25 @@ export function sok(punkter, q, maks = 25) {
     .filter((p) => norm(p.navn).includes(n))
     .sort((a, b) => (norm(b.navn).startsWith(n) - norm(a.navn).startsWith(n)) || (b.moh || 0) - (a.moh || 0))
     .slice(0, maks);
+}
+
+/** Himmelretning fra a til b: «nordøst» osv. */
+export function retning(a, b) {
+  const x = (b.lon - a.lon) * Math.cos((a.lat * Math.PI) / 180), y = b.lat - a.lat;
+  return ['nord', 'nordøst', 'øst', 'sørøst', 'sør', 'sørvest', 'vest', 'nordvest'][Math.round(((Math.atan2(x, y) * 180) / Math.PI + 360) / 45) % 8];
+}
+
+/**
+ * Turforslag innen radius (meter i luftlinje) fra pos: punkter uten tur, og ikke tett inntil et logget punkt.
+ * Egne punkter og punkter med sti kommer først. Rekkefølgen ellers er tilfeldig, men fast for samme frø.
+ */
+export function foreslaa(pos, punkter, perTopp, { radius = 4000, kat = '', froe = '' } = {}) {
+  const naer = naermeste(pos, punkter, radius + 150, Infinity), logget = naer.filter((x) => perTopp.has(x.p.id));
+  const tall = (id) => { let h = 2166136261; for (const c of froe + id) h = Math.imul(h ^ c.charCodeAt(0), 16777619); h ^= h >>> 15; h = Math.imul(h, 2246822507); return (h ^ (h >>> 13)) >>> 0; };
+  return naer
+    .filter(({ p, m }) => m <= radius && !perTopp.has(p.id) && (!kat || p.kat === kat) && !logget.some((l) => avstand(l.p, p) < 150))
+    .map((x) => ({ ...x, god: !!(x.p.egen || x.p.sti), nr: tall(x.p.id) }))
+    .sort((a, b) => b.god - a.god || a.nr - b.nr);
 }
 
 /* ---------- Turer ---------- */

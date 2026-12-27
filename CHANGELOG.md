@@ -1,5 +1,10 @@
 # Endringslogg – ToppSanker
 
+## [1.2.0] – 2026-12-27
+- Ny fane «Forslag»: velg område med GPS eller på kartet, og få forslag til topper og utsiktspunkter du ikke har logget. Radius 4 km som standard (2, 4, 8 eller 15 km).
+- Topper med sti i nærheten foreslås først. Stiene hentes fra OpenStreetMap når toppdataene bygges.
+- Valgt topp viser om det går sti, og har lenke til veibeskrivelse i Google Maps.
+
 ## [1.1.0] – 2026-12-27
 - Ny knapp (+) på kartet for å legge inn egne topper og utsiktspunkter: dra kartet til krysset står riktig, og gi punktet navn, type og høyde.
 - Søk uten treff har knapp for å legge inn toppen, med navnet ferdig utfylt.

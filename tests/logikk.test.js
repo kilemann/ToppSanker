@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { avstand, naermeste, sok, kobleTurer, flett, tilOffentlig, gyldigData, statistikk, tilBase64, fraBase64 } from '../js/logikk.js';
+import { avstand, naermeste, sok, kobleTurer, flett, tilOffentlig, gyldigData, statistikk, tilBase64, fraBase64, foreslaa, retning } from '../js/logikk.js';
 import { synk } from '../js/github.js';
 
 const P = [
@@ -71,4 +71,14 @@ test('synk: ødelagt fil på GitHub overskrives ikke', async () => {
   const g = falskGitHub({ rart: true });
   await assert.rejects(synk('n', { turer: [], punkter: [] }, 'm', g.fetch), /ikke overskrevet/);
   assert.equal(g.skrevet, 0);
+});
+
+test('turforslag: bare uloggede innen radius, sti først, ikke tett inntil en logget topp', () => {
+  const Q = [...P, { id: 'd', navn: 'Stihei', kat: 't', lat: 58.215, lon: 8.03, moh: 200, sti: true }, { id: 'e', navn: 'Langt borte', kat: 't', lat: 58.3, lon: 8, moh: 900, sti: true }];
+  const pos = { lat: 58.2, lon: 8 }, id = (o, t = new Map()) => foreslaa(pos, Q, t, o).map((x) => x.p.id);
+  assert.equal(id({})[0], 'd'); assert.deepEqual(id({}).sort(), ['a', 'b', 'c', 'd']);
+  assert.deepEqual(id({}, new Map([['a', [1]]])).sort(), ['b', 'd']);
+  assert.deepEqual(id({ kat: 'u' }), ['c']);
+  assert.deepEqual(id({ froe: 'x' }), id({ froe: 'x' }));
+  assert.equal(retning(pos, Q[3]), 'nordøst'); assert.equal(retning(Q[1], pos), 'sør');
 });
