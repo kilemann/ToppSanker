@@ -60,14 +60,27 @@ def hent(url, data=None, timeout=120, forsok=5):
 
 
 # ---------------------------------------------------------------- kommuner
-def i_ring(x, y, ring):
-    inne, j = False, len(ring) - 1
-    for i in range(len(ring)):
-        xi, yi = ring[i][0], ring[i][1]
-        xj, yj = ring[j][0], ring[j][1]
+BAND = 0.002  # breddegrader per bånd i kantindeksen
+
+
+def kantindeks(poly):
+    """Kantene sortert i breddebånd. Grensene har titusenvis av punkter, så uten dette tar oppslagene evigheter."""
+    nett = {}
+    for ring in (r for p in poly for r in p):
+        for a, b in zip(ring, ring[1:]):
+            if a[1] == b[1]:
+                continue
+            for k in range(int(min(a[1], b[1]) / BAND), int(max(a[1], b[1]) / BAND) + 1):
+                nett.setdefault(k, []).append((a[0], a[1], b[0], b[1]))
+    return nett
+
+
+def inni(x, y, nett):
+    """Stråletest over alle ringer samlet: hull slår automatisk ut som utenfor."""
+    inne = False
+    for xi, yi, xj, yj in nett.get(int(y / BAND), ()):
         if (yi > y) != (yj > y) and x < (xj - xi) * (y - yi) / (yj - yi) + xi:
             inne = not inne
-        j = i
     return inne
 
 
@@ -84,8 +97,8 @@ def hent_kommuner():
         poly = polygoner(g)
         xs = [p[0] for pol in poly for p in pol[0]]
         ys = [p[1] for pol in poly for p in pol[0]]
-        ut.append({"navn": k.get("kommunenavnNorsk") or k["kommunenavn"], "poly": poly, "bbox": (min(xs), min(ys), max(xs), max(ys))})
-    print(f"Kommuner: {len(ut)}")
+        ut.append({"navn": k.get("kommunenavnNorsk") or k["kommunenavn"], "nett": kantindeks(poly), "bbox": (min(xs), min(ys), max(xs), max(ys))})
+    print(f"Kommuner: {len(ut)}", flush=True)
     return ut
 
 
@@ -93,7 +106,7 @@ def kommune_for(lon, lat, kommuner):
     for k in kommuner:
         x0, y0, x1, y1 = k["bbox"]
         if x0 <= lon <= x1 and y0 <= lat <= y1:
-            if any(i_ring(lon, lat, p[0]) and not any(i_ring(lon, lat, h) for h in p[1:]) for p in k["poly"]):
+            if inni(lon, lat, k["nett"]):
                 return k["navn"]
     return None
 
@@ -164,7 +177,7 @@ def hent_rute(r):
 
 def hent_stedsnavn(ruter):
     teller, sett, ut = Counter(), set(), []
-    with ThreadPoolExecutor(4) as ex:
+    with ThreadPoolExecutor(6) as ex:
         for i, navn in enumerate(ex.map(hent_rute, ruter)):
             for n in navn:
                 if n.get("stedsnummer") in sett:
@@ -225,7 +238,7 @@ def fyll_hoyder(punkter):
         d = hent(f"{HOYDE}?{q}")
         return list(zip((x[0] for x in b), (x.get("z") for x in d["punkter"])))
 
-    with ThreadPoolExecutor(4) as ex:
+    with ThreadPoolExecutor(6) as ex:
         for svar in ex.map(bunke, bunker):
             for p, z in svar:
                 if z is not None:

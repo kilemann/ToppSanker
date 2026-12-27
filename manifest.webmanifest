@@ -1,0 +1,17 @@
+{
+  "name": "ToppSanker",
+  "short_name": "ToppSanker",
+  "description": "Loggfør turer til topper og utsiktspunkter i Agder.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#17433A",
+  "theme_color": "#17433A",
+  "lang": "nb",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -1,0 +1,25 @@
+# ToppSanker
+Logg over turer til topper og utsiktspunkter i Agder. PWA uten byggesteg.
+Filer: `index.html`, `css/app.css`, `js/logikk.js` (ren logikk, testes i Node), `js/lager.js` (localStorage/IndexedDB), `js/github.js` (synk), `js/app.js` (skjerm), `sw.js`, `data/topper.json` (bygges av Action), `data/turer.json` (skrives fra appen), `tools/build_topper.py`.
+Nettside: https://kilemann.github.io/ToppSanker/
+
+## Regler for alt arbeid i dette repoet
+- Svar brukeren på norsk. Commit-meldinger på norsk, med versjon først (f.eks. «ToppSanker 1.1.0: kort beskrivelse»).
+- Hver endring får nytt versjonsnummer (MAJOR.MINOR.PATCH) og en linje i endringsloggen. Versjonen skal være lik på alle stedene under.
+- Lever rett på `main` når resultatet er godt nok og testene er grønne. Kjør `git fetch origin main` og rebase før push (Action og appen committer data).
+- Testdrevet utvikling (TDD) bare når brukeren ber om det. Eksisterende tester kjøres alltid før push.
+- Tekniske påstander skal sjekkes mot dokumentasjon eller kilde, ikke gjettes.
+- Appen står på samlesida (kilemann.github.io). Den skal vise navn, versjon og en (i)-knapp øverst til venstre.
+- GitHub Actions skal ikke lagre artefakter.
+
+## Valg brukeren har tatt
+- Bare selve toppen logges, ikke ruta. Én bruker. Agder først.
+- Turene lagres i dette repoet. Rør aldri `data/turer.json` for hånd uten at brukeren ber om det.
+- Repoet er åpent: turfølge og bilder skal ikke sendes dit (`tilOffentlig` i `js/logikk.js`).
+
+## Versjon står her
+- `?v=X.Y.Z` i `index.html` og i alle `import` i `js/*.js`
+- `js/version.js`, `sw.js` (`V`), `package.json`, `CHANGELOG.md` (øverst), versjonslista i `index.html`, `README.md` (tittel)
+
+## Tester
+`npm test`. Kan ikke testes her: GPS ute, og skriving til GitHub med ekte nøkkel.

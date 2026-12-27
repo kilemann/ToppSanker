@@ -1,0 +1,453 @@
+import { VERSION } from './version.js?v=1.0.0';
+import {
+  esc, KAT, avstandTekst, hoydeTekst, navnFor, lesTopper, naermeste, sok, levende, nyId, iDag, datoTekst, avtrykk,
+  kobleTurer, gyldigData, flett, statistikk, vardeSvg,
+} from './logikk.js?v=1.0.0';
+import * as lager from './lager.js?v=1.0.0';
+import { synk, sjekkNokkel } from './github.js?v=1.0.0';
+
+const $ = (id) => document.getElementById(id);
+const TOPO = 'https://cache.kartverket.no/v1/wmts/1.0.0/topo/default/webmercator/{z}/{y}/{x}.png';
+$('versionTop').textContent = 'v' + VERSION;
+
+let data = lager.lesData();
+let grunnlag = [];                 // topper fra data/topper.json
+let punkter = [];                  // grunnlag + egne punkter + punkter som bare finnes i turene
+let perId = new Map(), perTopp = new Map();
+let valgt = null, visFane = 'Kart';
+
+/* ---------- Meldinger og vinduer (tilbakeknappen lukker det øverste) ---------- */
+let meldTimer;
+function meld(tekst, ms = 3500) {
+  $('melding').textContent = tekst; $('melding').hidden = false;
+  clearTimeout(meldTimer); meldTimer = setTimeout(() => { $('melding').hidden = true; }, ms);
+}
+const stabel = [];
+let lukket = [];
+function apne(id) {
+  if (stabel.some((s) => s.id === id)) return;
+  stabel.push({ id, fokus: document.activeElement });
+  $(id).hidden = false;
+  history.pushState({ dybde: stabel.length }, '');
+  if (id !== 'ark') $(id).querySelector('.kryss')?.focus();
+}
+function lukk(antall = 1) {
+  const n = Math.min(antall, stabel.length);
+  if (!n) return Promise.resolve();
+  return new Promise((ok) => { lukket.push(ok); history.go(-n); });
+}
+addEventListener('popstate', (e) => {
+  const dybde = e.state?.dybde || 0;
+  while (stabel.length > dybde) {
+    const { id, fokus } = stabel.pop();
+    $(id).hidden = true;
+    if (id === 'ark') { valgt = null; }
+    if (id === 'turDialog') ryddBilder();
+    fokus?.focus?.({ preventScroll: true });
+  }
+  lukket.forEach((f) => f()); lukket = [];
+});
+history.replaceState({ dybde: 0 }, '');
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && stabel.length) lukk(); });
+document.addEventListener('click', (e) => {
+  if (e.target.closest('[data-lukk]') || e.target.classList.contains('dialog')) lukk();
+});
+
+/* ---------- Kart ---------- */
+const kart = L.map('kart', { zoomControl: false, minZoom: 7, maxZoom: 18 }).setView([58.55, 7.9], 9);
+L.tileLayer(TOPO, { maxZoom: 18, maxNativeZoom: 18, attribution: '© <a href="https://www.kartverket.no/">Kartverket</a> · © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(kart);
+const lerret = L.canvas({ tolerance: 10, padding: 0.2 });
+const lag = L.layerGroup().addTo(kart);
+const MAKS_PRIKKER = 900;
+
+function tegnKart() {
+  lag.clearLayers();
+  const filter = $('filter').value, omraade = kart.getBounds().pad(0.1), zoom = kart.getZoom();
+  let ubesokt = [], skjult = 0;
+  for (const p of punkter) {
+    const turer = perTopp.get(p.id);
+    if (filter === 'u' && p.kat !== 'u') continue;
+    if (!omraade.contains([p.lat, p.lon])) continue;
+    if (turer) {
+      if (filter === 'ikke') continue;
+      L.marker([p.lat, p.lon], {
+        icon: L.divIcon({ className: 'vardeboks', html: vardeSvg(turer.length), iconSize: [30, 34], iconAnchor: [15, 32] }),
+        title: `${navnFor(p)}, ${turer.length} ${turer.length === 1 ? 'tur' : 'turer'}`, alt: navnFor(p),
+      }).on('click', () => visTopp(p.id)).addTo(lag);
+    } else if (filter !== 'besokt') ubesokt.push(p);
+  }
+  // Utzoomet vises bare de høyeste, så kartet kan leses
+  const maks = zoom < 9 ? 80 : zoom < 10 ? 160 : zoom < 11 ? 300 : MAKS_PRIKKER;
+  if (ubesokt.length > maks) { skjult = ubesokt.length - maks; ubesokt = ubesokt.sort((a, b) => (b.moh || 0) - (a.moh || 0)).slice(0, maks); }
+  for (const p of ubesokt) {
+    L.circleMarker([p.lat, p.lon], { renderer: lerret, radius: zoom < 11 ? 4.5 : 7, weight: 2, color: '#fff', fillColor: p.kat === 'u' ? '#1F66B0' : '#2C5148', fillOpacity: 1 })
+      .on('click', (e) => { L.DomEvent.stopPropagation(e); visTopp(p.id); }).addTo(lag);
+  }
+  $('hint').textContent = skjult ? 'Zoom inn for å se flere topper' : '';
+}
+let tegnTimer;
+kart.on('moveend', () => { clearTimeout(tegnTimer); tegnTimer = setTimeout(tegnKart, 60); });
+$('filter').addEventListener('change', tegnKart);
+kart.on('contextmenu', (e) => nyttPunkt({ lat: e.latlng.lat, lon: e.latlng.lng }));
+
+/* ---------- Oppdater alt etter en endring ---------- */
+function regnUt() {
+  const egne = levende(data.punkter).map((p) => ({ ...p, egen: true }));
+  const { perTopp: pt, ekstra } = kobleTurer(data.turer, [...grunnlag, ...egne]);
+  punkter = [...grunnlag, ...egne, ...ekstra];
+  perId = new Map(punkter.map((p) => [p.id, p]));
+  perTopp = pt;
+}
+function oppdater() {
+  regnUt(); tegnKart();
+  if (valgt) { if (perId.has(valgt)) tegnArk(); else lukk(); }
+  if (visFane === 'Turer') tegnTurer();
+  if (visFane === 'Tall') tegnTall();
+}
+/** Lagrer på mobilen først, sender til GitHub etterpå. Gir false hvis mobilen ikke kunne lagre. */
+function lagre(ny, melding) {
+  try { lager.skrivData(ny); } catch { meld('Fikk ikke lagret. Lageret på mobilen er fullt eller sperret.', 7000); return false; }
+  data = ny;
+  lager.settUsendt(true);
+  oppdater();
+  send(melding);
+  return true;
+}
+
+/* ---------- GitHub ---------- */
+let sender = false, igjen = false, synkFeil = '';
+function visSynk() {
+  const harNokkel = !!lager.lesNokkel(), usendt = lager.erUsendt();
+  const [kort, lang, varsel] = !harNokkel ? ['Kun på enheten', 'Turene ligger bare på denne enheten. Legg inn en GitHub-nøkkel for å lagre dem i repoet ToppSanker.', levende(data.turer).length > 0]
+    : sender ? ['Lagrer …', 'Lagrer på GitHub …', false]
+    : synkFeil ? ['Feil ved lagring', synkFeil, true]
+    : usendt ? ['Venter på nett', 'Nye turer sendes til GitHub når du får nett.', true]
+    : ['Lagret', 'Alt er lagret på GitHub.', false];
+  $('synkBtn').textContent = kort; $('synkBtn').classList.toggle('varsel', varsel);
+  $('synkStatus').textContent = lang;
+  $('synkNaa').hidden = !harNokkel; $('synkNaa').disabled = sender;
+  $('nokkelFjern').hidden = !harNokkel;
+  $('nokkelInput').placeholder = harNokkel ? 'Nøkkel er lagret' : 'github_pat_…';
+}
+async function send(melding = 'Turer oppdatert') {
+  const token = lager.lesNokkel();
+  if (!token) { visSynk(); return; }
+  if (sender) { igjen = true; return; }
+  sender = true; synkFeil = ''; visSynk();
+  try {
+    const for_ = data;
+    const ny = await synk(token, for_, melding);
+    if (data === for_) lager.settUsendt(false); else igjen = true;
+    const samlet = flett(data, ny);
+    lager.skrivData(samlet); data = samlet; oppdater();
+  } catch (e) {
+    // «Failed to fetch» betyr manglende nett: da venter vi bare
+    if (!(e instanceof TypeError)) synkFeil = e.message; else lager.settUsendt(true);
+  }
+  sender = false; visSynk();
+  if (igjen) { igjen = false; if (!synkFeil && navigator.onLine) send(); }
+}
+addEventListener('online', () => send());
+document.addEventListener('visibilitychange', () => { if (!document.hidden && lager.erUsendt()) send(); });
+$('synkBtn').addEventListener('click', () => { visSynk(); apne('lagringDialog'); });
+$('synkNaa').addEventListener('click', () => send());
+$('nokkelSkjema').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const v = $('nokkelInput').value.trim();
+  if (!v) return;
+  $('synkStatus').textContent = 'Sjekker nøkkelen …';
+  try { await sjekkNokkel(v); lager.settNokkel(v); } catch (err) {
+    $('synkStatus').textContent = err instanceof TypeError ? 'Fikk ikke kontakt med GitHub. Prøv igjen når du har nett.' : err.message;
+    return;
+  }
+  $('nokkelInput').value = '';
+  await send('Turer fra ny enhet');
+});
+$('nokkelFjern').addEventListener('click', () => { lager.settNokkel(''); synkFeil = ''; visSynk(); });
+
+/* ---------- Valgt topp ---------- */
+function visTopp(id, flytt = false) {
+  const p = perId.get(id);
+  if (!p) return;
+  valgt = id;
+  apne('ark'); tegnArk(); $('ark').scrollTop = 0;
+  if (flytt) {
+    // Midtstill toppen i den delen av kartet arket ikke dekker
+    const z = Math.max(kart.getZoom(), 14), bredt = matchMedia('(min-width: 760px)').matches;
+    const punkt = kart.project([p.lat, p.lon], z).add(bredt ? [0, 0] : [0, $('ark').offsetHeight / 2]);
+    kart.setView(kart.unproject(punkt, z), z);
+  }
+}
+const kastHtml = (n) => (n ? `<span class="kast" role="img" aria-label="Terningkast ${n}">${n}</span>` : '');
+let arkBilder = [];
+function tegnArk() {
+  const p = perId.get(valgt), turer = perTopp.get(valgt) || [];
+  $('ark').innerHTML = `<div class="hode"><h2>${esc(navnFor(p))}</h2><button type="button" class="kryss" data-lukk aria-label="Lukk">✕</button></div>
+    <p class="under">${esc([p.navn || p.egen ? KAT[p.kat] : '', hoydeTekst(p), p.kommune].filter(Boolean).join(', '))}</p>
+    <button type="button" class="knapp" data-logg>${turer.length ? 'Logg ny tur' : 'Logg tur'}</button>
+    ${p.egen && !turer.length ? '<button type="button" class="lenke fare" data-slettpunkt>Slett punktet</button>' : ''}
+    ${turer.length ? '<h3>' + (turer.length === 1 ? '1 tur' : turer.length + ' turer') + '</h3>' : ''}
+    ${turer.map((t) => `<div class="tur"><div class="turhode"><span>${datoTekst(t.dato)}</span>${kastHtml(t.terning)}</div>
+      ${t.notat ? `<p>${esc(t.notat)}</p>` : ''}${t.med ? `<p class="liten">Med: ${esc(t.med)}</p>` : ''}
+      <div class="bilder" data-bilder="${esc(t.id)}"></div>
+      <div class="rad"><button type="button" class="lenke" data-rediger="${esc(t.id)}">Rediger</button><button type="button" class="lenke fare" data-slett="${esc(t.id)}">Slett</button></div></div>`).join('')}`;
+  arkBilder.forEach((u) => URL.revokeObjectURL(u)); arkBilder = [];
+  for (const el of $('ark').querySelectorAll('[data-bilder]')) {
+    lager.bilderFor(el.dataset.bilder).then((l) => {
+      for (const b of l) {
+        const u = URL.createObjectURL(b.blob); arkBilder.push(u);
+        el.insertAdjacentHTML('beforeend', `<a href="${u}" target="_blank" rel="noopener"><img src="${u}" alt="Bilde fra turen"></a>`);
+      }
+    }).catch(() => {});
+  }
+}
+$('ark').addEventListener('click', async (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if ('logg' in b.dataset) apneTur(perId.get(valgt));
+  if (b.dataset.rediger) apneTur(perId.get(valgt), data.turer.find((t) => t.id === b.dataset.rediger));
+  if (b.dataset.slett && confirm('Slette denne turen? Bildene fra turen slettes også.')) {
+    const id = b.dataset.slett;
+    if (lagre({ ...data, turer: data.turer.map((t) => (t.id === id ? { id, slettet: true, endret: Date.now() } : t)) }, `Slettet tur: ${navnFor(perId.get(valgt))}`)) {
+      try { for (const x of await lager.bilderFor(id)) await lager.slettBilde(x.id); } catch { /* bildene er foreldreløse, men skader ikke */ }
+    }
+  }
+  if ('slettpunkt' in b.dataset && confirm('Slette punktet?')) {
+    const p = perId.get(valgt);
+    lagre({ ...data, punkter: data.punkter.map((x) => (x.id === p.id ? { id: p.id, slettet: true, endret: Date.now() } : x)) }, `Slettet punkt: ${navnFor(p)}`);
+  }
+});
+
+/* ---------- Turskjema ---------- */
+$('tTerning').innerHTML = [1, 2, 3, 4, 5, 6].map((n) => `<label><input type="radio" name="terning" value="${n}" aria-label="${n}"><span>${n}</span></label>`).join('');
+let skjema = null; // { topp, tur, nye: [{ blob, url }], gamle: [{ id, blob, url }], fjernet: [id] }
+function ryddBilder() { if (skjema) for (const b of [...skjema.nye, ...skjema.gamle]) URL.revokeObjectURL(b.url); skjema = null; }
+// Trykk på det valgte terningkastet en gang til for å fjerne det
+let varValgt = null;
+$('tTerning').addEventListener('pointerdown', (e) => { const i = e.target.closest('label')?.querySelector('input'); varValgt = i?.checked ? i : null; });
+$('tTerning').addEventListener('click', (e) => { if (e.target === varValgt) { e.target.checked = false; varValgt = null; } });
+
+function apneTur(topp, tur = null) {
+  const mitt = skjema = { topp, tur, nye: [], gamle: [], fjernet: [] };
+  $('turTittel').textContent = tur ? 'Rediger tur' : 'Logg tur';
+  $('turTopp').textContent = [navnFor(topp), hoydeTekst(topp)].filter(Boolean).join(', ');
+  $('tDato').max = iDag(); $('tDato').value = tur?.dato || iDag();
+  $('tNotat').value = tur?.notat || ''; $('tMed').value = tur?.med || '';
+  for (const r of document.getElementsByName('terning')) r.checked = Number(r.value) === tur?.terning;
+  $('tFil').value = ''; $('tLagre').disabled = false; tegnSkjemaBilder();
+  apne('turDialog'); $('turSkjema').scrollTop = 0;
+  if (tur) lager.bilderFor(tur.id).then((l) => { if (skjema === mitt) { mitt.gamle = l.map((b) => ({ ...b, url: URL.createObjectURL(b.blob) })); tegnSkjemaBilder(); } }).catch(() => {});
+}
+function tegnSkjemaBilder() {
+  $('tBilder').innerHTML = [...skjema.gamle, ...skjema.nye].map((b, i) => `<button type="button" data-i="${i}" aria-label="Fjern bildet"><img src="${b.url}" alt=""></button>`).join('');
+}
+$('tBilder').addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  const i = Number(b.dataset.i), g = skjema.gamle.length;
+  if (i < g) skjema.fjernet.push(skjema.gamle.splice(i, 1)[0].id); else skjema.nye.splice(i - g, 1);
+  tegnSkjemaBilder();
+});
+async function krymp(fil) {
+  const bm = await createImageBitmap(fil, { imageOrientation: 'from-image' });
+  const s = Math.min(1, 1600 / Math.max(bm.width, bm.height)), c = document.createElement('canvas');
+  c.width = Math.round(bm.width * s); c.height = Math.round(bm.height * s);
+  c.getContext('2d').drawImage(bm, 0, 0, c.width, c.height); bm.close();
+  return new Promise((ok, feil) => c.toBlob((b) => (b ? ok(b) : feil(new Error('bilde'))), 'image/jpeg', 0.84));
+}
+$('tFil').addEventListener('change', async (e) => {
+  const mitt = skjema, filer = [...e.target.files];
+  $('tLagre').disabled = true;
+  for (const f of filer) {
+    try { const blob = await krymp(f); if (skjema !== mitt) return; mitt.nye.push({ blob, url: URL.createObjectURL(blob) }); tegnSkjemaBilder(); } catch { meld('Kunne ikke lese bildet ' + f.name); }
+  }
+  $('tLagre').disabled = false; e.target.value = '';
+});
+$('turSkjema').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!skjema || $('tLagre').disabled) return;
+  $('tLagre').disabled = true;
+  const s = skjema, id = s.tur?.id || 't' + nyId();
+  const terning = Number(document.querySelector('[name=terning]:checked')?.value) || null;
+  const tur = { id, topp: s.tur?.topp || avtrykk(s.topp), dato: $('tDato').value, terning, notat: $('tNotat').value.trim(), med: $('tMed').value.trim(), endret: Date.now() };
+  let bildeFeil = false;
+  try {
+    for (const b of s.nye) await lager.lagreBilde({ id: 'b' + nyId(), tur: id, blob: b.blob });
+    for (const b of s.fjernet) await lager.slettBilde(b);
+  } catch { bildeFeil = true; }
+  const ok = lagre({ ...data, turer: s.tur ? data.turer.map((t) => (t.id === id ? tur : t)) : [...data.turer, tur] }, `Tur: ${navnFor(s.topp)} ${tur.dato}`);
+  if (!ok) { $('tLagre').disabled = false; return; }
+  const iArk = stabel.some((x) => x.id === 'ark');
+  await lukk(stabel.length - (iArk ? 1 : 0));
+  if (!iArk) { byttFane('Kart'); visTopp(s.topp.id, true); }
+  meld(bildeFeil ? 'Turen er lagret, men ikke alle bildene fikk plass.' : s.tur ? 'Turen er endret' : `${navnFor(s.topp)} er sanket!`);
+  navigator.storage?.persist?.().catch(() => {});
+});
+
+/* ---------- Egne punkter ---------- */
+let nyPos = null;
+async function nyttPunkt(pos) {
+  if (stabel.at(-1)?.id === 'punktDialog') return;
+  const min = nyPos = { lat: Math.round(pos.lat * 1e5) / 1e5, lon: Math.round(pos.lon * 1e5) / 1e5 };
+  $('pNavn').value = ''; $('pKat').value = 't'; $('pMoh').value = ''; $('pStatus').textContent = 'Henter høyde …';
+  apne('punktDialog'); $('pNavn').focus();
+  try {
+    const r = await fetch(`https://ws.geonorge.no/hoydedata/v1/punkt?koordsys=4258&nord=${min.lat}&ost=${min.lon}`, { signal: AbortSignal.timeout(8000) });
+    const z = (await r.json()).punkter?.[0]?.z;
+    if (nyPos !== min) return;
+    if (z == null) throw new Error();
+    if (!$('pMoh').value) $('pMoh').value = Math.round(z);
+    $('pStatus').textContent = 'Høyden er hentet fra Kartverket.';
+  } catch { if (nyPos === min) $('pStatus').textContent = 'Fant ikke høyden. Du kan skrive den selv.'; }
+}
+$('punktSkjema').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const navn = $('pNavn').value.trim();
+  if (!navn || !nyPos) return;
+  const moh = $('pMoh').value === '' ? null : Math.round(Number($('pMoh').value));
+  const p = { id: 'e' + nyId(), navn, kat: $('pKat').value, ...nyPos, moh, ca: false, endret: Date.now() };
+  nyPos = null;
+  if (!lagre({ ...data, punkter: [...data.punkter, p] }, `Nytt punkt: ${navn}`)) return;
+  await lukk(stabel.length);
+  byttFane('Kart'); visTopp(p.id, true);
+});
+
+/* ---------- GPS ---------- */
+let posMerke, posRing;
+function finnPosisjon() {
+  return new Promise((ok, feil) => {
+    if (!navigator.geolocation) { feil(new Error('Denne enheten har ikke posisjon.')); return; }
+    navigator.geolocation.getCurrentPosition(
+      (p) => {
+        const pos = { lat: p.coords.latitude, lon: p.coords.longitude, m: p.coords.accuracy }, ll = [pos.lat, pos.lon];
+        if (!posMerke) {
+          posRing = L.circle(ll, { radius: pos.m, weight: 1, color: '#1F66B0', fillOpacity: 0.12, interactive: false }).addTo(kart);
+          posMerke = L.circleMarker(ll, { radius: 8, weight: 3, color: '#fff', fillColor: '#1F7AE0', fillOpacity: 1, interactive: false }).addTo(kart);
+        }
+        posRing.setLatLng(ll).setRadius(pos.m); posMerke.setLatLng(ll);
+        ok(pos);
+      },
+      (e) => feil(new Error(e.code === 1 ? 'Appen har ikke lov til å bruke posisjonen. Slå den på i nettleserens innstillinger for siden.' : 'Fikk ikke tak i posisjonen. Prøv igjen under åpen himmel.')),
+      { enableHighAccuracy: true, timeout: 25000, maximumAge: 5000 },
+    );
+  });
+}
+$('posBtn').addEventListener('click', async () => {
+  try { const p = await finnPosisjon(); kart.setView([p.lat, p.lon], Math.max(kart.getZoom(), 14)); } catch (e) { meld(e.message, 6000); }
+});
+let sistePos = null;
+$('toppBtn').addEventListener('click', async () => {
+  const b = $('toppBtn');
+  b.disabled = true; b.textContent = 'Finner posisjonen …';
+  try {
+    const pos = sistePos = await finnPosisjon();
+    const naer = naermeste(pos, punkter);
+    kart.setView([pos.lat, pos.lon], Math.max(kart.getZoom(), 14));
+    $('gpsInnhold').innerHTML = `<div class="hode"><h2>${naer.length ? 'Hvilken topp er du på?' : 'Ingen kjente topper i nærheten'}</h2><button type="button" class="kryss" data-lukk aria-label="Lukk">✕</button></div>
+      <p class="under">Posisjonen er nøyaktig på ${avstandTekst(Math.max(5, pos.m))}.</p>
+      <div>${naer.map(({ p, m }) => `<button type="button" class="valg" data-id="${esc(p.id)}">${perTopp.has(p.id) ? vardeSvg(perTopp.get(p.id).length) : ''}<span><b>${esc(navnFor(p))}</b><small>${esc([p.navn ? KAT[p.kat] : '', hoydeTekst(p)].filter(Boolean).join(', '))}</small></span><em>${avstandTekst(m)}</em></button>`).join('')}</div>
+      <p><button type="button" class="knapp lett" data-ny>Lag nytt punkt her</button></p>`;
+    apne('gpsDialog');
+  } catch (e) { meld(e.message, 6000); }
+  b.disabled = false; b.textContent = 'Jeg er på toppen';
+});
+$('gpsInnhold').addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (b?.dataset.id) apneTur(perId.get(b.dataset.id));
+  if (b && 'ny' in b.dataset) nyttPunkt(sistePos);
+});
+
+/* ---------- Søk ---------- */
+function visSok() {
+  const q = $('sok').value.trim(), treff = sok(punkter, q);
+  $('sokListe').hidden = q.length < 2;
+  $('sokListe').innerHTML = treff.map((p) => `<button type="button" class="valg" data-id="${esc(p.id)}">${perTopp.has(p.id) ? vardeSvg(perTopp.get(p.id).length) : ''}<span><b>${esc(navnFor(p))}</b><small>${esc([p.kommune, hoydeTekst(p)].filter(Boolean).join(', '))}</small></span></button>`).join('')
+    || '<p class="liten">Ingen treff. Hold fingeren på kartet for å lage et eget punkt.</p>';
+}
+$('sok').addEventListener('input', visSok);
+$('sok').addEventListener('focus', visSok);
+$('sok').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('sokListe').querySelector('.valg')?.click(); });
+$('sokListe').addEventListener('click', (e) => {
+  const b = e.target.closest('.valg');
+  if (!b) return;
+  $('sokListe').hidden = true; $('sok').value = ''; $('sok').blur();
+  visTopp(b.dataset.id, true);
+});
+document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.sokrad, .sokliste')) $('sokListe').hidden = true; });
+
+/* ---------- Faner ---------- */
+function byttFane(navn) {
+  visFane = navn;
+  for (const f of ['Kart', 'Turer', 'Tall']) $('fane' + f).hidden = f !== navn;
+  for (const b of document.querySelectorAll('.faner button')) { if (b.dataset.fane === navn) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }
+  if (navn === 'Kart') kart.invalidateSize();
+  if (navn === 'Turer') tegnTurer();
+  if (navn === 'Tall') tegnTall();
+}
+document.querySelector('.faner').addEventListener('click', async (e) => {
+  const b = e.target.closest('button');
+  if (b) { await lukk(stabel.length); byttFane(b.dataset.fane); }
+});
+const TOM = `<div class="tom">${vardeSvg(5)}<h2>Ingen turer ennå</h2><p>Trykk på en topp i kartet for å logge en tur du har gått.</p><button type="button" class="knapp" data-kart>Åpne kartet</button></div>`;
+/** Turens topp slik den heter i dag: id-en kan ha flyttet seg når kartdataene bygges på nytt. */
+function toppFor() { const m = new Map(); for (const [id, l] of perTopp) for (const t of l) m.set(t.id, perId.get(id)); return m; }
+function tegnTurer() {
+  const turer = levende(data.turer).sort((a, b) => b.dato.localeCompare(a.dato) || b.endret - a.endret), topp = toppFor();
+  const aar = Map.groupBy ? Map.groupBy(turer, (t) => t.dato.slice(0, 4)) : turer.reduce((m, t) => m.set(t.dato.slice(0, 4), [...(m.get(t.dato.slice(0, 4)) || []), t]), new Map());
+  $('faneTurer').innerHTML = turer.length ? [...aar].map(([a, l]) => `<div class="aar"><h2>${a}</h2><span>${l.length} ${l.length === 1 ? 'tur' : 'turer'}</span></div>
+    <div class="liste">${l.map((t) => { const p = topp.get(t.id); return `<button type="button" class="valg" data-id="${esc(p.id)}">${vardeSvg(perTopp.get(p.id).length)}<span><b>${esc(navnFor(p))}</b><small>${datoTekst(t.dato)}${p.moh != null ? ', ' + hoydeTekst(p) : ''}</small>${t.notat ? `<br><small>${esc(t.notat.length > 90 ? t.notat.slice(0, 88) + '…' : t.notat)}</small>` : ''}</span>${kastHtml(t.terning)}</button>`; }).join('')}</div>`).join('') : TOM;
+}
+function tegnTall() {
+  if (!levende(data.turer).length) { $('faneTall').innerHTML = TOM; return; }
+  const s = statistikk(data.turer, punkter), maks = Math.max(...s.aarliste.map((x) => x[1]));
+  const rad = (b, hoyre) => `<li><button type="button" data-id="${esc(b.p.id)}"><span>${esc(navnFor(b.p))}</span><span>${hoyre}</span></button></li>`;
+  $('faneTall').innerHTML = `<div class="tall"><div><b>${s.turer}</b><span>${s.turer === 1 ? 'tur' : 'turer'}</span></div><div><b>${s.topper}</b><span>${s.topper === 1 ? 'topp' : 'ulike topper'}</span></div><div><b>${s.utsikt}</b><span>${s.utsikt === 1 ? 'utsiktspunkt' : 'utsiktspunkter'}</span></div></div>
+    <h3>Turer per år</h3><div class="stolper">${s.aarliste.map(([a, n]) => `<span>${a}</span><i class="${n ? '' : 'null'}" style="width:${(n / maks) * 100}%"></i><b>${n}</b>`).join('')}</div>
+    ${s.hoyest.length ? `<h3>Høyeste topper</h3><ol class="radliste">${s.hoyest.map((b) => rad(b, hoydeTekst(b.p))).join('')}</ol>` : ''}
+    ${s.oftest.length ? `<h3>Oftest besøkt</h3><ol class="radliste">${s.oftest.map((b) => rad(b, `${b.n} turer`)).join('')}</ol>` : ''}
+    ${s.kommuner.length ? `<h3>Topper sanket per kommune</h3><div class="stolper">${s.kommuner.map(([k, x]) => `<span>${esc(k)}</span><i style="width:${(x.besokt / s.kommuner[0][1].besokt) * 100}%"></i><b>${x.besokt} av ${x.alle}</b>`).join('')}</div>` : ''}`;
+}
+for (const f of ['faneTurer', 'faneTall']) $(f).addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  byttFane('Kart');
+  if (b.dataset.id) visTopp(b.dataset.id, true);
+});
+
+/* ---------- Kopi ---------- */
+const lesUrl = (blob) => new Promise((ok, feil) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = feil; r.readAsDataURL(blob); });
+$('eksport').addEventListener('click', async () => {
+  let bilder = [];
+  try { bilder = await Promise.all((await lager.alleBilder()).map(async (b) => ({ id: b.id, tur: b.tur, data: await lesUrl(b.blob) }))); } catch { meld('Bildene kunne ikke leses. Kopien inneholder bare turene.', 6000); }
+  const u = URL.createObjectURL(new Blob([JSON.stringify({ ...data, app: 'ToppSanker', bilder })], { type: 'application/json' }));
+  const a = Object.assign(document.createElement('a'), { href: u, download: `toppsanker-${iDag()}.json` });
+  a.click(); setTimeout(() => URL.revokeObjectURL(u), 60000);
+});
+$('import').addEventListener('change', async (e) => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  let d;
+  try { d = JSON.parse(await f.text()); } catch { /* under */ }
+  if (!gyldigData(d)) { meld('Fila er ikke en ToppSanker-kopi.', 6000); return; }
+  const for_ = levende(data.turer).length;
+  if (!lagre(flett(data, { turer: d.turer, punkter: d.punkter }), 'Turer fra sikkerhetskopi')) return;
+  let feil = false;
+  for (const b of d.bilder || []) {
+    if (!/^data:image\//.test(b.data) || !levende(data.turer).some((t) => t.id === b.tur)) continue;
+    try { await lager.lagreBilde({ id: String(b.id), tur: String(b.tur), blob: await (await fetch(b.data)).blob() }); } catch { feil = true; }
+  }
+  oppdater();
+  meld(feil ? 'Turene er hentet inn, men ikke alle bildene.' : `Kopien er hentet inn, ${levende(data.turer).length - for_} nye turer`, 5000);
+});
+
+/* ---------- Oppstart ---------- */
+$('aiBtn').addEventListener('click', () => apne('aiInfo'));
+visSynk();
+fetch('data/topper.json').then((r) => { if (!r.ok) throw new Error(); return r.json(); }).then((j) => {
+  grunnlag = lesTopper(j);
+  const n = (x) => x.toLocaleString('nb-NO');
+  $('dataInfo').textContent = `Oppdatert ${datoTekst(j.meta.laget)}: ${n(j.meta.topper)} topper og ${n(j.meta.utsikt)} utsiktspunkter.`;
+  oppdater();
+}).catch(() => { oppdater(); meld('Fikk ikke hentet toppene. Prøv igjen når du har nett.', 6000); });
+send();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

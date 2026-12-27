@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="nb">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>ToppSanker</title>
+  <meta name="description" content="Loggfør turene dine til topper og utsiktspunkter i Agder.">
+  <meta name="theme-color" content="#17433A">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="vendor/leaflet.css">
+  <link rel="stylesheet" href="css/app.css?v=1.0.0">
+</head>
+<body>
+  <header class="topbar">
+    <div class="ai-row">
+      <h1 class="brand">ToppSanker<span class="ai-ver" id="versionTop"></span></h1>
+      <button type="button" class="ai-btn" id="aiBtn" aria-label="Om appen og hjelp" aria-haspopup="dialog">i</button>
+    </div>
+    <button type="button" class="synk" id="synkBtn" aria-haspopup="dialog">Lagring</button>
+  </header>
+
+  <main>
+    <section class="fane" id="faneKart" aria-label="Kart">
+      <div id="kart"></div>
+      <div class="sokrad">
+        <input type="search" id="sok" placeholder="Søk etter topp" aria-label="Søk etter topp eller utsiktspunkt" autocomplete="off">
+        <select id="filter" aria-label="Vis på kartet">
+          <option value="alle">Alle</option><option value="besokt">Besøkt</option><option value="ikke">Ikke besøkt</option><option value="u">Utsikt</option>
+        </select>
+      </div>
+      <div class="sokliste" id="sokListe" hidden></div>
+      <p class="hint" id="hint" role="status"></p>
+      <button type="button" class="rund" id="posBtn" aria-label="Vis min posisjon">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.4" fill="currentColor"/><path d="M12 1.5V5M12 19v3.5M1.5 12H5M19 12h3.5"/></svg>
+      </button>
+      <button type="button" class="hoved" id="toppBtn">Jeg er på toppen</button>
+    </section>
+    <section class="fane rull" id="faneTurer" aria-label="Turer" hidden></section>
+    <section class="fane rull" id="faneTall" aria-label="Statistikk" hidden></section>
+  </main>
+
+  <nav class="faner" aria-label="Hovedmeny">
+    <button type="button" data-fane="Kart" aria-current="page"><svg viewBox="0 0 24 24"><path d="M3 6l6-2.5 6 2.5 6-2.5v15L15 21l-6-2.5L3 21zM9 3.5v15M15 6v15"/></svg>Kart</button>
+    <button type="button" data-fane="Turer"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>Turer</button>
+    <button type="button" data-fane="Tall"><svg viewBox="0 0 24 24"><path d="M4 21V11M10 21V4M16 21v-7M22 21H2"/></svg>Statistikk</button>
+  </nav>
+
+  <section class="ark" id="ark" aria-label="Valgt topp" hidden></section>
+
+  <div class="dialog" id="gpsDialog" role="dialog" aria-modal="true" aria-label="Velg topp" hidden><div class="boks" id="gpsInnhold"></div></div>
+
+  <div class="dialog" id="turDialog" role="dialog" aria-modal="true" aria-labelledby="turTittel" hidden>
+    <form class="boks" id="turSkjema">
+      <div class="hode"><h2 id="turTittel">Logg tur</h2><button type="button" class="kryss" data-lukk aria-label="Lukk">✕</button></div>
+      <p class="under" id="turTopp"></p>
+      <label>Dato<input type="date" id="tDato" required></label>
+      <fieldset class="terning"><legend>Terningkast</legend><div id="tTerning"></div></fieldset>
+      <label>Notat<textarea id="tNotat" rows="3" maxlength="1000" placeholder="Fin utsikt, bratt siste biten"></textarea></label>
+      <label>Med på turen<input id="tMed" maxlength="120" autocomplete="off"></label>
+      <div class="felt"><span>Bilder</span><div class="bilder" id="tBilder"></div>
+        <label class="knapp lett">Legg til bilder<input type="file" id="tFil" accept="image/*" multiple hidden></label></div>
+      <p class="liten">Topp, dato, terningkast og notat lagres på GitHub, der alle kan lese dem. Turfølge og bilder blir bare på mobilen.</p>
+      <button type="submit" class="knapp" id="tLagre">Lagre tur</button>
+    </form>
+  </div>
+
+  <div class="dialog" id="punktDialog" role="dialog" aria-modal="true" aria-labelledby="punktTittel" hidden>
+    <form class="boks" id="punktSkjema">
+      <div class="hode"><h2 id="punktTittel">Nytt punkt</h2><button type="button" class="kryss" data-lukk aria-label="Lukk">✕</button></div>
+      <label>Navn<input id="pNavn" maxlength="80" required autocomplete="off"></label>
+      <label>Type<select id="pKat"><option value="t">Topp</option><option value="u">Utsiktspunkt</option></select></label>
+      <label>Høyde (moh.)<input type="number" id="pMoh" min="0" max="2469" step="1" inputmode="numeric"></label>
+      <p class="liten" id="pStatus" role="status"></p>
+      <button type="submit" class="knapp">Lagre punkt</button>
+    </form>
+  </div>
+
+  <div class="dialog" id="lagringDialog" role="dialog" aria-modal="true" aria-labelledby="lagringTittel" hidden>
+    <div class="boks">
+      <div class="hode"><h2 id="lagringTittel">Lagring</h2><button type="button" class="kryss" data-lukk aria-label="Lukk">✕</button></div>
+      <p id="synkStatus" role="status"></p>
+      <button type="button" class="knapp" id="synkNaa">Lagre på GitHub nå</button>
+      <h3>GitHub-nøkkel</h3>
+      <form id="nokkelSkjema" class="rad">
+        <input type="password" id="nokkelInput" autocomplete="off" aria-label="GitHub-nøkkel">
+        <button type="submit" class="knapp">Lagre</button>
+      </form>
+      <button type="button" class="lenke" id="nokkelFjern">Fjern nøkkelen fra denne enheten</button>
+      <ol class="liten steg">
+        <li>Åpne <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">ny nøkkel på GitHub</a>.</li>
+        <li>Velg <b>Only select repositories</b> og repoet <b>ToppSanker</b>.</li>
+        <li>Gi <b>Contents: Read and write</b> under Repository permissions.</li>
+        <li>Lag nøkkelen, kopier den og lim den inn over. Gjør det samme på nettbrettet.</li>
+      </ol>
+      <p class="liten">Nøkkelen lagres bare på denne enheten og sendes bare til GitHub.</p>
+      <h3>Full sikkerhetskopi</h3>
+      <p class="liten">Fila har med alt, også bilder og turfølge.</p>
+      <div class="rad"><button type="button" class="knapp lett" id="eksport">Last ned kopi</button>
+        <label class="knapp lett">Hent inn kopi<input type="file" id="import" accept="application/json,.json" hidden></label></div>
+    </div>
+  </div>
+
+  <div class="dialog" id="aiInfo" role="dialog" aria-modal="true" aria-labelledby="aiTitle" hidden>
+    <div class="boks">
+      <div class="hode"><h2 id="aiTitle">Om ToppSanker</h2><button type="button" class="kryss" data-lukk aria-label="Lukk">✕</button></div>
+      <h3>Slik bruker du appen</h3>
+      <ul>
+        <li><b>På toppen:</b> trykk «Jeg er på toppen». Mobilen finner de nærmeste toppene, og du velger riktig.</li>
+        <li><b>Gamle turer:</b> trykk på en topp i kartet, eller søk den opp, og velg «Logg tur». Sett datoen selv.</li>
+        <li><b>Mangler toppen?</b> Hold fingeren på kartet for å lage et eget punkt.</li>
+        <li><b>Varden:</b> toppene du har vært på får en varde. Den vokser når du kommer tilbake, opptil fjerde tur.</li>
+      </ul>
+      <h3>Uten dekning</h3>
+      <p>Appen og alle toppene ligger på mobilen etter første besøk. Kartet virker der du har sett på det før, så zoom inn på området hjemme. Turer lagres på mobilen og sendes til GitHub når du får nett.</p>
+      <h3>Hva som lagres hvor</h3>
+      <p>Topp, dato, terningkast, notat og egne punkter lagres i <a href="https://github.com/kilemann/ToppSanker/blob/main/data/turer.json" target="_blank" rel="noopener">data/turer.json</a>. Repoet er åpent, så alle kan lese fila, og slettede turer finnes fortsatt i historikken. Turfølge og bilder forlater ikke mobilen, bortsett fra i kopien du laster ned selv.</p>
+      <h3>Om toppene</h3>
+      <p>Toppene kommer fra <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (© bidragsyterne, ODbL) og Kartverkets stedsnavn. Der kilden mangler høyde, er den hentet fra Kartverkets høydedata og merket «ca.». Kart © Kartverket. <span id="dataInfo"></span></p>
+      <h3>Versjoner</h3>
+      <div class="ai-vlog">
+        <b>v1.0.0</b><span>Første versjon: kart over topper og utsiktspunkter i Agder, logging med GPS eller i ettertid, turliste, statistikk, bruk uten dekning og lagring på GitHub.</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="melding" id="melding" role="status" hidden></div>
+
+  <script src="vendor/leaflet.js"></script>
+  <script type="module" src="js/app.js?v=1.0.0"></script>
+</body>
+</html>

@@ -1,0 +1,160 @@
+// Ren logikk uten nettleser-avhengigheter, så den kan testes i Node.
+
+export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+export const KAT = { t: 'Topp', u: 'Utsiktspunkt' };
+const norm = (s) => String(s || '').toLowerCase().replace(/[^a-zæøå0-9]/g, '');
+
+/** Avstand i meter mellom to { lat, lon }. */
+export function avstand(a, b) {
+  const r = Math.PI / 180, dLat = (b.lat - a.lat) * r, dLon = (b.lon - a.lon) * r;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLon / 2) ** 2;
+  return 2 * 6371008.8 * Math.asin(Math.sqrt(h));
+}
+export const avstandTekst = (m) => (m < 1000 ? `${Math.round(m / 5) * 5} m` : `${(m / 1000).toLocaleString('nb-NO', { maximumFractionDigits: 1 })} km`);
+export const hoydeTekst = (p) => (p.moh == null ? '' : `${p.ca ? 'ca. ' : ''}${p.moh} moh.`);
+export const navnFor = (p) => p.navn || KAT[p.kat] || 'Topp';
+
+/** Radene i data/topper.json -> objekter. */
+export function lesTopper(j) {
+  return j.punkter.map(([id, navn, kat, lat, lon, moh, ca, k]) => ({ id, navn, kat, lat, lon, moh, ca: !!ca, kommune: j.kommuner[k] || '' }));
+}
+
+/** Nærmeste punkter innen maks meter, nærmest først. */
+export function naermeste(pos, punkter, maks = 1500, antall = 6) {
+  const dLat = maks / 111000, dLon = dLat / Math.cos((pos.lat * Math.PI) / 180);
+  return punkter
+    .filter((p) => Math.abs(p.lat - pos.lat) <= dLat && Math.abs(p.lon - pos.lon) <= dLon)
+    .map((p) => ({ p, m: avstand(pos, p) }))
+    .filter((x) => x.m <= maks)
+    .sort((a, b) => a.m - b.m)
+    .slice(0, antall);
+}
+
+export function sok(punkter, q, maks = 25) {
+  const n = norm(q);
+  if (n.length < 2) return [];
+  return punkter
+    .filter((p) => norm(p.navn).includes(n))
+    .sort((a, b) => (norm(b.navn).startsWith(n) - norm(a.navn).startsWith(n)) || (b.moh || 0) - (a.moh || 0))
+    .slice(0, maks);
+}
+
+/* ---------- Turer ---------- */
+export const levende = (liste) => liste.filter((x) => !x.slettet);
+export const nyId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+export function iDag(d = new Date()) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+export function datoTekst(iso) {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString('nb-NO', { day: 'numeric', month: 'long', year: 'numeric' });
+}
+/** Kopi av toppen som lagres i turen, så turen overlever at kartdataene endres. */
+export const avtrykk = (p) => ({ id: p.id, navn: navnFor(p), kat: p.kat, lat: p.lat, lon: p.lon, moh: p.moh ?? null, ca: !!p.ca, kommune: p.kommune || '' });
+
+/**
+ * Kobler turer til punkter. Finnes ikke punktet lenger, brukes et punkt med samme navn innen 400 m,
+ * ellers lages punktet fra kopien i turen. Gir { perTopp: Map(id -> turer, nyeste først), ekstra: [punkter] }.
+ */
+export function kobleTurer(turer, punkter) {
+  const finnes = new Map(punkter.map((p) => [p.id, p]));
+  const flyttet = new Map(), perTopp = new Map(), ekstra = [];
+  for (const t of levende(turer)) {
+    let id = t.topp.id;
+    if (!finnes.has(id)) {
+      if (!flyttet.has(id)) {
+        const lik = naermeste(t.topp, punkter, 400, 50).find((x) => norm(x.p.navn) === norm(t.topp.navn));
+        if (!lik) { ekstra.push({ ...t.topp }); }
+        flyttet.set(id, lik ? lik.p.id : id);
+      }
+      id = flyttet.get(id);
+    }
+    if (!perTopp.has(id)) perTopp.set(id, []);
+    perTopp.get(id).push(t);
+  }
+  for (const l of perTopp.values()) l.sort((a, b) => b.dato.localeCompare(a.dato) || b.endret - a.endret);
+  return { perTopp, ekstra };
+}
+
+/* ---------- Lagring og fletting ---------- */
+export const tomData = () => ({ versjon: 1, turer: [], punkter: [] });
+export function gyldigData(d) {
+  return !!d && Array.isArray(d.turer) && Array.isArray(d.punkter)
+    && d.turer.every((t) => t && typeof t.id === 'string' && (t.slettet || (/^\d{4}-\d\d-\d\d$/.test(t.dato) && t.topp && typeof t.topp.id === 'string' && Number.isFinite(t.topp.lat) && Number.isFinite(t.topp.lon))))
+    && d.punkter.every((p) => p && typeof p.id === 'string' && (p.slettet || (Number.isFinite(p.lat) && Number.isFinite(p.lon))));
+}
+
+const PRIVAT = ['med', 'bilder'];
+/** Det som skrives til GitHub: uten turfølge og bilder, og bare id for slettede. */
+export function tilOffentlig(d) {
+  const rens = (x) => {
+    if (x.slettet) return { id: x.id, slettet: true, endret: x.endret };
+    const y = { ...x };
+    for (const k of PRIVAT) delete y[k];
+    return y;
+  };
+  const sorter = (l) => l.map(rens).sort((a, b) => (a.id < b.id ? -1 : 1));
+  return { versjon: 1, turer: sorter(d.turer), punkter: sorter(d.punkter) };
+}
+
+/** Fletter to datasett per id. Sist endret vinner. Private felt beholdes hvis den andre siden mangler dem. */
+export function flett(lokal, annen) {
+  const en = (a, b) => {
+    const m = new Map(a.map((x) => [x.id, x]));
+    for (const y of b) {
+      const x = m.get(y.id);
+      if (!x) { m.set(y.id, y); continue; }
+      const [ny, gammel] = (y.endret || 0) > (x.endret || 0) ? [y, x] : [x, y];
+      const ut = { ...ny };
+      if (!ut.slettet) for (const k of PRIVAT) if (ut[k] === undefined && gammel[k] !== undefined) ut[k] = gammel[k];
+      m.set(y.id, ut);
+    }
+    return [...m.values()];
+  };
+  return { versjon: 1, turer: en(lokal.turer, annen.turer), punkter: en(lokal.punkter, annen.punkter) };
+}
+
+/* ---------- Statistikk ---------- */
+export function statistikk(turer, punkter) {
+  const { perTopp, ekstra } = kobleTurer(turer, punkter);
+  const alle = new Map([...punkter, ...ekstra].map((p) => [p.id, p]));
+  const besokt = [...perTopp].map(([id, l]) => ({ p: alle.get(id), n: l.length, siste: l[0].dato }));
+  const lev = levende(turer);
+  const perAar = new Map();
+  for (const t of lev) perAar.set(t.dato.slice(0, 4), (perAar.get(t.dato.slice(0, 4)) || 0) + 1);
+  const aar = [...perAar.keys()].map(Number);
+  const aarliste = aar.length ? Array.from({ length: Math.max(...aar) - Math.min(...aar) + 1 }, (_, i) => Math.min(...aar) + i).map((a) => [a, perAar.get(String(a)) || 0]) : [];
+  const kommuner = new Map();
+  for (const p of punkter) {
+    if (p.kat !== 't' || !p.kommune) continue;
+    const k = kommuner.get(p.kommune) || { alle: 0, besokt: 0 };
+    k.alle++; if (perTopp.has(p.id)) k.besokt++;
+    kommuner.set(p.kommune, k);
+  }
+  const topper = besokt.filter((b) => b.p.kat === 't');
+  return {
+    turer: lev.length,
+    topper: topper.length,
+    utsikt: besokt.length - topper.length,
+    hoyest: besokt.filter((b) => b.p.moh != null).sort((a, b) => b.p.moh - a.p.moh).slice(0, 10),
+    oftest: besokt.filter((b) => b.n > 1).sort((a, b) => b.n - a.n).slice(0, 5),
+    aarliste,
+    kommuner: [...kommuner].filter(([, k]) => k.besokt).sort((a, b) => b[1].besokt - a[1].besokt),
+  };
+}
+
+/** Varde som vokser: tre steiner etter første tur, én til per ny tur, høyst seks. */
+export function vardeSvg(n) {
+  const bredder = [26, 22, 18, 14, 11, 7].slice(0, Math.max(3, Math.min(6, n + 2)));
+  const s = bredder.map((b, i) => `<rect x="${15 - b / 2}" y="${(28 - i * 5.1).toFixed(1)}" width="${b}" height="4.7" rx="2.2"/>`).join('');
+  return `<svg class="varde" viewBox="0 0 30 34" aria-hidden="true">${s}</svg>`;
+}
+
+export function tilBase64(tekst) {
+  let s = '';
+  for (const b of new TextEncoder().encode(tekst)) s += String.fromCharCode(b);
+  return btoa(s);
+}
+export function fraBase64(b64) {
+  return new TextDecoder().decode(Uint8Array.from(atob(String(b64).replace(/\s/g, '')), (c) => c.charCodeAt(0)));
+}

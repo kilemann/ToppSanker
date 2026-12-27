@@ -1,0 +1,15 @@
+# Endringslogg – ToppSanker
+
+## [1.0.0] – 2026-12-27
+- Kart (Kartverket topo) med topper og utsiktspunkter i Agder fra OpenStreetMap og Kartverkets stedsnavn.
+- «Jeg er på toppen»: finner nærmeste topper med GPS.
+- Logging i ettertid fra kartet eller søket. Dato, terningkast, notat, turfølge og bilder.
+- Egne punkter: hold fingeren på kartet. Høyden hentes fra Kartverket.
+- Varde på besøkte topper. Den vokser med én stein per tur til og med fjerde tur.
+- Turliste per år og statistikk: turer per år, høyeste topper, oftest besøkt og topper per kommune.
+- Virker uten dekning (service worker). Kartfliser du har sett, lagres på enheten.
+- Lagring i `data/turer.json` med GitHub-nøkkel, flettet mellom enheter. Turfølge og bilder blir på enheten.
+- Full kopi til fil og henting tilbake, med bilder.
+
+## [0.1.0] – 2026-12-27
+- Skript og Action som bygger `data/topper.json`.
