@@ -7,6 +7,7 @@ Kilder:
 - Kartverket stedsnavn (/punkt, rutenett over fylket): Fjell, Topp, Varde, Utsiktspunkt, Høyde
 - Kartverket høydedata: høyde der kilden ikke har den. Den er omtrentlig (ca), fordi
   stedsnavnpunktet ikke alltid ligger på selve toppen.
+- OpenStreetMap: stier og traktorveier. Punktet får sti = 1 når en slik går innen 100 m.
 
 Kjør: python3 tools/build_topper.py [utfil]
 """
@@ -32,6 +33,7 @@ TYPER = {"Fjell": "t", "Topp": "t", "Varde": "t", "Høyde": "t", "Utsiktspunkt":
 RADIUS_M = 5000
 STEG_M = 7000          # diagonalen i ei rute er 4950 m fra midten, så sirklene dekker alt
 SAMME_NAVN_M = 400     # samme navn innen dette = samme topp
+STI_M = 100
 SAMME_STED_M = 60      # samme type innen dette = samme punkt, uansett navn
 
 
@@ -273,6 +275,57 @@ def fyll_hoyder(punkter):
     print(f"Høyder hentet: {len(mangler)}, fortsatt uten: {sum(1 for p in punkter if p['moh'] is None)}")
 
 
+def avstand_segment(p, a, b):
+    """Meter fra punktet til linjestykket a-b, der a og b er { lat, lon }."""
+    mx, my = meter_per_grad(p["lat"])
+    ax, ay = (a["lon"] - p["lon"]) * mx, (a["lat"] - p["lat"]) * my
+    dx, dy = (b["lon"] - a["lon"]) * mx, (b["lat"] - a["lat"]) * my
+    ll = dx * dx + dy * dy
+    s = max(0, min(1, -(ax * dx + ay * dy) / ll)) if ll else 0
+    return math.hypot(ax + s * dx, ay + s * dy)
+
+
+def merk_sti(punkter, stier):
+    """Setter sti = 1 på punkter med en sti innen STI_M. stier er lister av { lat, lon }."""
+    dla, dlo = 0.005, 0.01
+    nett = {}
+    for p in punkter:
+        p.setdefault("sti", 0)
+        nett.setdefault((int(p["lat"] / dla), int(p["lon"] / dlo)), []).append(p)
+    pa, po = STI_M / 111200, STI_M / 56000  # litt romslig i lengde
+    for sti in stier:
+        for a, b in zip(sti, sti[1:]):
+            if not a or not b:
+                continue
+            for i in range(int((min(a["lat"], b["lat"]) - pa) / dla), int((max(a["lat"], b["lat"]) + pa) / dla) + 1):
+                for j in range(int((min(a["lon"], b["lon"]) - po) / dlo), int((max(a["lon"], b["lon"]) + po) / dlo) + 1):
+                    for p in nett.get((i, j), ()):
+                        if not p["sti"] and avstand_segment(p, a, b) <= STI_M:
+                            p["sti"] = 1
+
+
+def hent_stier(bbox, punkter, n=4):
+    x0, y0, x1, y1 = bbox
+    dx, dy, antall = (x1 - x0) / n, (y1 - y0) / n, 0
+    for i in range(n):
+        for j in range(n):
+            b = (x0 + i * dx, y0 + j * dy, x0 + (i + 1) * dx, y0 + (j + 1) * dy)
+            if not any(b[0] <= p["lon"] <= b[2] and b[1] <= p["lat"] <= b[3] for p in punkter):
+                continue
+            q = f'[out:json][timeout:180];way["highway"~"^(path|footway|steps|bridleway|track)$"]({b[1]:.5f},{b[0]:.5f},{b[3]:.5f},{b[2]:.5f});out ids geom;'
+            d = hent(OVERPASS, urllib.parse.urlencode({"data": q}).encode(), timeout=240)
+            if d.get("remark"):
+                raise RuntimeError(f"Overpass: {d['remark']}")
+            antall += len(d["elements"])
+            merk_sti(punkter, (e.get("geometry") or [] for e in d["elements"]))
+            print(f"  stier rute {i * n + j + 1}/{n * n}: {antall}", flush=True)
+            time.sleep(2)
+    med = sum(p["sti"] for p in punkter)
+    print(f"Stier: {antall}, punkter med sti: {med} av {len(punkter)}")
+    if med < 300:
+        raise SystemExit("Mistenkelig få punkter med sti. Beholder gamle data.")
+
+
 def main():
     utfil = sys.argv[1] if len(sys.argv) > 1 else "data/topper.json"
     kommuner = hent_kommuner()
@@ -286,6 +339,7 @@ def main():
         p["kommune"] = kommune_for(p["lon"], p["lat"], kommuner)
     inne = [p for p in alle if p["kommune"]]
     punkter = sla_sammen([p for p in inne if p["id"][0] == "o"], [p for p in inne if p["id"][0] == "k"])
+    hent_stier(bbox, punkter)
     fyll_hoyder(punkter)
     if sum(1 for p in punkter if p["kat"] == "t") < 500:
         raise SystemExit(f"Mistenkelig få topper ({len(punkter)}). Beholder gamle data.")
@@ -293,8 +347,8 @@ def main():
     navn = sorted({p["kommune"] for p in punkter})
     meta = {"laget": datetime.now(timezone.utc).strftime("%Y-%m-%d"), "omrade": "Agder",
             "topper": sum(1 for p in punkter if p["kat"] == "t"), "utsikt": sum(1 for p in punkter if p["kat"] == "u"),
-            "felt": ["id", "navn", "kat", "lat", "lon", "moh", "ca", "kommune"]}
-    rader = [[p["id"], p["navn"], p["kat"], round(p["lat"], 5), round(p["lon"], 5), p["moh"], p["ca"], navn.index(p["kommune"])] for p in punkter]
+            "felt": ["id", "navn", "kat", "lat", "lon", "moh", "ca", "kommune", "sti"]}
+    rader = [[p["id"], p["navn"], p["kat"], round(p["lat"], 5), round(p["lon"], 5), p["moh"], p["ca"], navn.index(p["kommune"]), p["sti"]] for p in punkter]
     with open(utfil, "w", encoding="utf-8") as f:
         f.write('{"meta":' + json.dumps(meta, ensure_ascii=False) + ',\n"kommuner":' + json.dumps(navn, ensure_ascii=False) + ',\n"punkter":[\n')
         f.write(",\n".join(json.dumps(r, ensure_ascii=False, separators=(",", ":")) for r in rader) + "\n]}\n")
