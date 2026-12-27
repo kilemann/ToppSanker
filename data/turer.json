@@ -1,5 +1,16 @@
 {
  "versjon": 1,
  "turer": [],
- "punkter": []
+ "punkter": [
+  {
+   "id": "emy5n6qutbbegl",
+   "navn": "Åmlinuten",
+   "kat": "t",
+   "lat": 58.16669,
+   "lon": 7.9367,
+   "moh": 157,
+   "ca": false,
+   "endret": 1798363486326
+  }
+ ]
 }
