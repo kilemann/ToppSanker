@@ -1,12 +1,12 @@
-import { VERSION } from './version.js?v=1.6.1';
+import { VERSION } from './version.js?v=1.6.2';
 import {
   esc, KAT, avstandTekst, hoydeTekst, navnFor, lesTopper, naermeste, sok, levende, nyId, iDag, datoTekst, avtrykk,
   kobleTurer, gyldigData, flett, statistikk, vardeSvg, terningSvg, foreslaa, retning,
-} from './logikk.js?v=1.6.1';
-import * as lager from './lager.js?v=1.6.1';
-import { SKINS, finnSkin } from './skins.js?v=1.6.1';
-import { lagDelebilde } from './del.js?v=1.6.1';
-import { synk, sjekkNokkel } from './github.js?v=1.6.1';
+} from './logikk.js?v=1.6.2';
+import * as lager from './lager.js?v=1.6.2';
+import { SKINS, finnSkin } from './skins.js?v=1.6.2';
+import { lagDelebilde } from './del.js?v=1.6.2';
+import { synk, sjekkNokkel } from './github.js?v=1.6.2';
 
 const $ = (id) => document.getElementById(id);
 // 1.0.0 er WMTS-versjonen hos Kartverket, ikke appens versjon

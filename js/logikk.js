@@ -178,18 +178,11 @@ export const OYNE = {
   1: [[1, 1]], 2: [[0, 0], [2, 2]], 3: [[0, 0], [1, 1], [2, 2]], 4: [[0, 0], [2, 0], [0, 2], [2, 2]],
   5: [[0, 0], [2, 0], [1, 1], [0, 2], [2, 2]], 6: [[0, 0], [2, 0], [0, 1], [2, 1], [0, 2], [2, 2]],
 };
-/** Terningen i 3D, i en rute på 36 x 36: hele kroppen (siden), toppflata, og fronten som [x, y, bredde, hjørne]. */
-export const TERNING = {
-  kropp: 'M2 14V29A5 5 0 0 0 7 34H22A5 5 0 0 0 25.54 32.54L32.54 25.54A5 5 0 0 0 34 22V7A5 5 0 0 0 29 2H14A5 5 0 0 0 10.46 3.46L3.46 10.46A5 5 0 0 0 2 14Z',
-  topp: 'M3.46 10.46L10.46 3.46A5 5 0 0 1 14 2H29A5 5 0 0 1 32.54 3.46L25.54 10.46A5 5 0 0 0 22 9H7A5 5 0 0 0 3.46 10.46Z',
-  front: [2, 9, 25, 5],
-  oye: ([kol, rad]) => [7.7 + kol * 6.8, 14.7 + rad * 6.8],
-};
-/** Bare fronten har øyne, så kastet ikke kan leses feil. */
+/** Terningen sett rett ovenfra, i en rute på 36 x 36: kropp og flate som [x og y, bredde, hjørne]. */
+export const TERNING = { kropp: [2, 32, 7.5], flate: [4, 28, 11.5], oye: ([kol, rad]) => [10.8 + kol * 7.2, 10.8 + rad * 7.2], radius: 2.95 };
 export function terningSvg(n) {
-  const [x, y, b, r] = TERNING.front, rute = `x="${x}" y="${y}" width="${b}" height="${b}" rx="${r}"`;
-  const oyne = OYNE[n].map(TERNING.oye);
-  return `<svg class="die" viewBox="0 0 36 36" aria-hidden="true"><path class="side" d="${TERNING.kropp}"/><path class="oppe" d="${TERNING.topp}"/><rect class="front" ${rute}/><rect fill="url(#dieglans)" ${rute}/>${oyne.map(([a, c]) => `<circle class="kantlys" cx="${a + 0.5}" cy="${c + 0.6}" r="2.7"/><circle class="oye" cx="${a}" cy="${c}" r="2.7"/>`).join('')}</svg>`;
+  const rute = ([p, b, r], fyll) => `<rect ${fyll} x="${p}" y="${p}" width="${b}" height="${b}" rx="${r}"/>`, { kropp, flate, radius: r } = TERNING;
+  return `<svg class="die" viewBox="0 0 36 36" aria-hidden="true">${rute(kropp, 'class="kropp"')}${rute(kropp, 'fill="url(#diekant)"')}${rute(flate, 'class="flate"')}${rute(flate, 'fill="url(#dieflate)"')}${OYNE[n].map(TERNING.oye).map(([x, y]) => `<circle class="kantlys" cx="${x + 0.25}" cy="${y + 0.35}" r="${r + 0.35}"/><circle class="oye" cx="${x}" cy="${y}" r="${r}"/><circle fill="url(#dieoye)" cx="${x}" cy="${y}" r="${r - 0.35}"/>`).join('')}</svg>`;
 }
 
 export function tilBase64(tekst) {
