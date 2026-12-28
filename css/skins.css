@@ -1,0 +1,100 @@
+/* Fem skins. Uten valg brukes Summit Dark når mobilen står i mørk modus, ellers Nordic Explorer (settes i index.html). */
+@font-face { font-family: 'Chakra Petch'; font-weight: 400; font-display: swap; src: url(../fonts/chakra-petch-latin-400-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Chakra Petch'; font-weight: 600; font-display: swap; src: url(../fonts/chakra-petch-latin-600-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Chakra Petch'; font-weight: 800; font-display: swap; src: url(../fonts/chakra-petch-latin-700-normal.woff2) format('woff2'); }
+@font-face { font-family: Alegreya; font-weight: 400; font-display: swap; src: url(../fonts/alegreya-latin-400-normal.woff2) format('woff2'); }
+@font-face { font-family: Alegreya; font-weight: 600 800; font-display: swap; src: url(../fonts/alegreya-latin-800-normal.woff2) format('woff2'); }
+@font-face { font-family: Jost; font-weight: 400; font-display: swap; src: url(../fonts/jost-latin-400-normal.woff2) format('woff2'); }
+@font-face { font-family: Jost; font-weight: 600 800; font-display: swap; src: url(../fonts/jost-latin-600-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Comic Neue'; font-weight: 400; font-display: swap; src: url(../fonts/comic-neue-latin-400-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Comic Neue'; font-weight: 600 800; font-display: swap; src: url(../fonts/comic-neue-latin-700-normal.woff2) format('woff2'); }
+
+/* Markører */
+.merke { width: 32px; height: 32px; flex: none; overflow: visible; }
+.merke .fjell { fill: var(--ubesokt); stroke: var(--merkekant); stroke-width: 2; paint-order: stroke; } .merke .sno { fill: var(--sno); opacity: .9; }
+.merke.besokt .fjell { fill: var(--besokt); }
+.merke .antall { fill: var(--blekk); stroke: var(--flate); stroke-width: 1.5; } .merke text { fill: var(--flate); font: 700 9px Overpass, sans-serif; text-anchor: middle; }
+.merkeboks { background: none; border: 0; } .merkeboks .merke { width: 100%; height: 100%; filter: drop-shadow(0 1px 1.5px rgba(0,0,0,.45)); }
+
+/* 1. Nordic Explorer */
+:root { --besokt: #1F6B45; --ubesokt: #78837F; --sno: #fff; --merkekant: #fff; --ring: #FFC400; }
+:root[data-skin=nordic] .leaflet-tile-pane { filter: saturate(.72) contrast(1.03); }
+
+/* 2. Summit Dark */
+:root[data-skin=dark] {
+  --topp: #0C0D0F; --paa-topp: #F2F3F4; --gran: #FF6A13; --paa-gran: #140700; --hoved: #FF6A13; --paa-hoved: #140700;
+  --bunn: #121417; --flate: #1C1F23; --blekk: #F1F3F5; --dempet: #A3ABB3; --strek: #343A41; --lenke: #FF8A3D; --fare: #FF7B6B; --r: 4px;
+  --besokt: #FF6A13; --ubesokt: #23272C; --sno: #FFD9BF; --merkekant: #0C0D0F; --ring: #fff;
+  color-scheme: dark; font-family: 'Chakra Petch', system-ui, sans-serif;
+}
+:root[data-skin=dark] .leaflet-tile-pane { filter: invert(1) brightness(.92) contrast(1.35); }
+:root[data-skin=dark] .merke:not(.besokt) .fjell { stroke: #FF8A3D; }
+:root[data-skin=dark] .merkeboks .besokt { filter: drop-shadow(0 0 5px #FF6A13) drop-shadow(0 0 1px #000); }
+:root[data-skin=dark] .leaflet-control-attribution { background: rgba(12,13,15,.8); color: #A3ABB3; } :root[data-skin=dark] .leaflet-control-attribution a { color: #FF8A3D; }
+:root[data-skin=dark] .tall b { font-size: 2.9rem; letter-spacing: -.02em; } :root[data-skin=dark] .tall div { background: var(--flate); border: 1px solid var(--strek); border-left: 3px solid var(--gran); padding: 12px 14px; }
+
+/* 3. Adventure Atlas */
+:root[data-skin=atlas] {
+  --topp: #4A3421; --paa-topp: #F4E8CC; --gran: #5B6236; --paa-gran: #FBF5E4; --hoved: #6B4423; --paa-hoved: #FBF5E4;
+  --bunn: #E9DBB9; --flate: #F6ECD2; --blekk: #33261A; --dempet: #6C5740; --strek: #CDB88C; --lenke: #4F5A22; --fare: #98321C; --r: 3px;
+  --besokt: #B23A1E; --ubesokt: #6B4423; --sno: #F6ECD2; --merkekant: #F6ECD2; --ring: #B23A1E;
+  font-family: Alegreya, Georgia, serif; font-size: 17px;
+}
+:root[data-skin=atlas] body { background: radial-gradient(ellipse at 50% 40%, #F0E4C6, #E3D2A8) fixed; font-size: 17px; }
+:root[data-skin=atlas] .leaflet-tile-pane { filter: sepia(.62) saturate(.85) brightness(.97) contrast(.98); }
+:root[data-skin=atlas] #kart::after { content: ''; position: absolute; inset: 0; z-index: 450; pointer-events: none; box-shadow: inset 0 0 70px rgba(74,52,33,.42); }
+.merke .stang { stroke: #33261A; stroke-width: 2.4; stroke-linecap: round; } .merke .flagg { fill: var(--besokt); stroke: #F6ECD2; stroke-width: 1.4; paint-order: stroke; } .merke .fot { fill: #33261A; }
+:root[data-skin=atlas] .forslag, :root[data-skin=atlas] .boks, :root[data-skin=atlas] .ark { outline: 1px solid var(--strek); outline-offset: -6px; }
+
+/* 4. Arctic Peak */
+:root[data-skin=arctic] {
+  --topp: #0F2747; --paa-topp: #fff; --gran: #14407A; --paa-gran: #fff; --hoved: #14407A; --paa-hoved: #fff;
+  --bunn: #EAF4FB; --flate: #fff; --blekk: #0F2747; --dempet: #4C6684; --strek: #CFE1EF; --lenke: #1B62AE; --fare: #B3261E; --r: 18px;
+  --besokt: #E0A100; --ubesokt: #2069B4; --sno: #fff; --merkekant: #fff; --ring: #0F2747;
+  font-family: Jost, system-ui, sans-serif;
+}
+:root[data-skin=arctic] .leaflet-tile-pane { filter: saturate(.35) hue-rotate(75deg) brightness(1.1); }
+:root[data-skin=arctic] .leaflet-relieff-pane { mix-blend-mode: multiply; filter: brightness(1.35) contrast(1.25); opacity: .85; }
+
+/* 5. Rainbow: som i de andre appene (pastell regnbue, Comic Sans, rosa aksent, emoji) */
+:root[data-skin=rainbow] {
+  --topp: #FFC2E2; --paa-topp: #3A1670; --gran: #C80F6B; --paa-gran: #fff; --hoved: #C80F6B; --paa-hoved: #fff;
+  --bunn: #FFF4FB; --flate: #FFFAFD; --blekk: #3A1670; --dempet: #7A4FA8; --strek: #E3C4F5; --lenke: #B0005F; --fare: #B3001E; --r: 18px;
+  --besokt: #FF2D95; --ubesokt: #8B00FF; --sno: #fff; --merkekant: #fff; --ring: #FF2D95;
+  --regnbue: linear-gradient(90deg, #ff0000, #ff8a00, #ffe600, #14e81e, #00c8ff, #0050ff, #8b00ff);
+  font-family: 'Comic Sans MS', 'Comic Neue', 'Chalkboard SE', cursive;
+}
+:root[data-skin=rainbow] body { background: linear-gradient(135deg, #ffc2e2, #ffd6a8, #fff6b0, #c4ffd9, #bdeeff, #d6c8ff, #ffb8f0) fixed; }
+:root[data-skin=rainbow] body::before { content: '🦄 🌈 💖 ⭐ 🦋 ✨ 🌸 🍭 🦄 💖 🌈 ⭐ 🦋 🌸 ✨ 🍭 🦄 🌈 💖 ⭐ 🦋 ✨ 🌸 🍭 🦄 💖 🌈 ⭐' / ''; position: fixed; inset: -10%; font-size: 56px; line-height: 2.4; letter-spacing: .9em; text-align: center; opacity: .2; transform: rotate(-12deg); animation: flyt 18s ease-in-out infinite alternate; pointer-events: none; }
+@keyframes flyt { to { transform: rotate(-12deg) translateY(-60px); } }
+@media (prefers-reduced-motion: reduce) { :root[data-skin=rainbow] body::before { animation: none; } }
+:root[data-skin=rainbow] .topbar { background: linear-gradient(90deg, #ffc2e2, #ffd6a8, #fff6b0, #c4ffd9, #bdeeff, #d6c8ff); }
+:root[data-skin=rainbow] .topbar::after { content: ''; position: absolute; inset: auto 0 0; height: 4px; background: var(--regnbue); }
+:root[data-skin=rainbow] .brand::before { content: '🦄 ' / ''; }
+:root[data-skin=rainbow] .hoved { background: var(--regnbue); text-shadow: 0 0 4px #3A1670, 0 1px 3px #3A1670, 0 0 8px #3A1670; }
+:root[data-skin=rainbow] .leaflet-tile-pane { filter: saturate(1.25); }
+:root[data-skin=rainbow] .merke rect { stroke: #fff; stroke-width: 1.6; paint-order: stroke; }
+:root[data-skin=rainbow] .faner button:nth-child(1) { color: #C80000; } :root[data-skin=rainbow] .faner button:nth-child(2) { color: #B04A00; } :root[data-skin=rainbow] .faner button:nth-child(3) { color: #0B7A12; } :root[data-skin=rainbow] .faner button:nth-child(4) { color: #0046E0; }
+:root[data-skin=rainbow] .stolper i:not(.null), :root[data-skin=rainbow] .maaneder i:not(.null) { background: var(--regnbue); }
+:root[data-skin=rainbow] .rull > :not(.forslag):not(.tom):not(.omraade) { background: rgba(255,250,253,.95); box-shadow: 0 0 0 8px rgba(255,250,253,.95); }
+:root[data-skin=rainbow] .forslag { border-width: 2px; } :root[data-skin=rainbow] .forslag:nth-of-type(3n) { border-color: #ff8a00; } :root[data-skin=rainbow] .forslag:nth-of-type(3n+1) { border-color: #00a8e0; } :root[data-skin=rainbow] .forslag:nth-of-type(3n+2) { border-color: #ff2d95; }
+
+/* Velgeren */
+.skinliste { display: grid; gap: 10px; margin-top: 12px; }
+.skinliste button { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 66px; padding: 8px 12px; border: 1px solid var(--strek); border-radius: var(--r); background: none; text-align: left; }
+.skinliste button[aria-pressed=true] { border-color: var(--lenke); box-shadow: inset 0 0 0 2px var(--lenke); }
+.skinliste b { display: block; } .skinliste small { color: var(--dempet); font-size: .875rem; }
+.prove { flex: none; width: 58px; height: 46px; border-radius: 8px; overflow: hidden; display: flex; box-shadow: 0 0 0 1px rgba(128,128,128,.5); } .prove i { flex: 1; }
+
+/* Statistikk som bare noen skins viser */
+.tall.fire { grid-template-columns: 1fr 1fr; }
+.maaneder { display: grid; grid-template-columns: repeat(12, 1fr); gap: 5px; height: 150px; }
+.maaneder > span { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; font-size: .75rem; color: var(--dempet); gap: 3px; min-width: 0; }
+.maaneder i { width: 100%; border-radius: 3px 3px 0 0; background: var(--lenke); } .maaneder i.null { height: 2px; background: var(--strek); } .maaneder b { color: var(--blekk); }
+.stempler { display: flex; flex-wrap: wrap; gap: 10px; } .stempler button { border: 0; background: none; padding: 0; }
+.stempel { width: 104px; height: 104px; display: block; color: #8A3B1E; } .stempler button:nth-child(3n+2) .stempel { color: #5B6236; transform: rotate(6deg); } .stempler button:nth-child(3n) .stempel { color: #4A3421; transform: rotate(-9deg); } .stempler button:nth-child(3n+1) .stempel { transform: rotate(-4deg); }
+.stempel circle { fill: none; stroke: currentColor; stroke-width: 2.4; } .stempel path { fill: currentColor; } .stempel text { fill: currentColor; text-anchor: middle; font: 800 11px Alegreya, serif; } .stempel .bue { font-size: 10.5px; letter-spacing: .04em; } .stempel .dato { font-size: 9.5px; }
+.dagbok { border-left: 2px solid var(--strek); padding-left: 16px; } .dagbok button { display: block; width: 100%; border: 0; background: none; text-align: left; padding: 8px 0; } .dagbok small { color: var(--dempet); display: block; } .dagbok b { font-size: 1.15rem; } .dagbok p { margin: 2px 0 0; overflow-wrap: anywhere; }
+.kortrad { display: grid; gap: 14px; } .kort { position: relative; display: flex; align-items: flex-end; min-height: 230px; width: 100%; padding: 0; border: 0; border-radius: var(--r); overflow: hidden; text-align: left; color: #fff; background: linear-gradient(170deg, #BFE0F5 0 30%, #5C9FD6 65%, #14407A); }
+.kort img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; } .kort svg.bak { position: absolute; inset: auto 0 0; width: 100%; height: 75%; }
+.kort > span { position: relative; width: 100%; padding: 56px 18px 16px; background: linear-gradient(transparent, rgba(8,24,48,.86)); } .kort b { display: block; font-size: 1.4rem; line-height: 1.2; }

@@ -1,13 +1,12 @@
 @font-face { font-family: Overpass; font-weight: 400; font-display: swap; src: url(../fonts/overpass-latin-400-normal.woff2) format('woff2'); }
 @font-face { font-family: Overpass; font-weight: 600; font-display: swap; src: url(../fonts/overpass-latin-600-normal.woff2) format('woff2'); }
 @font-face { font-family: Overpass; font-weight: 800; font-display: swap; src: url(../fonts/overpass-latin-800-normal.woff2) format('woff2'); }
-/* Lyst som standard: skal kunne leses i sollys. Rødt = varde og T-merke, brukes bare om det du har besøkt og hovedknappen. */
 :root {
-  --gran: #17433A; --flate: #FFFFFF; --bunn: #EDF2F0; --blekk: #14241F; --dempet: #51655E; --strek: #CBD7D2;
-  --rod: #C9301C; --lenke: #14624F; --topp-h: calc(52px + env(safe-area-inset-top, 0px)); --nav-h: calc(60px + env(safe-area-inset-bottom, 0px));
+  --topp: #1F3D2F; --paa-topp: #F7F3EA; --gran: #1F3D2F; --paa-gran: #fff; --hoved: #1F3D2F; --paa-hoved: #F7F3EA;
+  --bunn: #F1EBDD; --flate: #fff; --blekk: #1C2A22; --dempet: #5A665D; --strek: #DCD3BF; --lenke: #2B5A43; --fare: #A6321F; --r: 10px;
+  --topp-h: calc(52px + env(safe-area-inset-top, 0px)); --nav-h: calc(60px + env(safe-area-inset-bottom, 0px));
   color-scheme: light; font-family: Overpass, system-ui, sans-serif;
 }
-@media (prefers-color-scheme: dark) { :root { --flate: #1A2925; --bunn: #111C19; --blekk: #E9F0ED; --dempet: #A2B7AF; --strek: #35483F; --lenke: #83CDB7; color-scheme: dark; } }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body { margin: 0; height: 100%; }
@@ -20,15 +19,15 @@ h2 { font-weight: 800; font-size: 1.35rem; line-height: 1.2; margin: 0; }
 h3 { font-weight: 800; font-size: 1.05rem; margin: 22px 0 6px; }
 .liten { font-size: .875rem; color: var(--dempet); margin: 6px 0; }
 
-.topbar { position: fixed; inset: 0 0 auto; height: var(--topp-h); padding: env(safe-area-inset-top, 0px) 12px 0; z-index: 1000; background: var(--gran); color: #fff; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.topbar :focus-visible { outline-color: #fff; }
+.topbar { position: fixed; inset: 0 0 auto; height: var(--topp-h); padding: env(safe-area-inset-top, 0px) 12px 0; z-index: 1000; background: var(--topp); color: var(--paa-topp); display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.topbar :focus-visible { outline-color: currentColor; }
 .ai-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .brand { margin: 0; font-size: 1.2rem; font-weight: 800; white-space: nowrap; }
 .ai-ver { font-weight: 400; font-size: .75rem; margin-left: 6px; opacity: .85; }
-.ai-btn { all: unset; box-sizing: border-box; cursor: pointer; width: 30px; height: 30px; border-radius: 50%; border: 1.5px solid #fff; display: grid; place-items: center; font: italic 700 15px/1 Georgia, serif; position: relative; }
+.ai-btn { all: unset; box-sizing: border-box; cursor: pointer; width: 30px; height: 30px; border-radius: 50%; border: 1.5px solid currentColor; display: grid; place-items: center; font: italic 700 15px/1 Georgia, serif; position: relative; }
 .ai-btn::after { content: ''; position: absolute; inset: -8px; }
-.ai-btn:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
-.synk { min-height: 36px; border: 1px solid rgba(255,255,255,.5); background: none; border-radius: 8px; padding: 2px 10px; font-size: .875rem; white-space: nowrap; }
+.ai-btn:focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }
+.synk { min-height: 36px; border: 1px solid currentColor; background: none; border-radius: 8px; padding: 2px 10px; font-size: .875rem; white-space: nowrap; }
 .synk.varsel { background: #FFD66B; border-color: #FFD66B; color: #2B2000; }
 
 .fane { position: fixed; inset: var(--topp-h) 0 var(--nav-h); }
@@ -42,7 +41,7 @@ h3 { font-weight: 800; font-size: 1.05rem; margin: 22px 0 6px; }
 
 #kart { position: absolute; inset: 0; background: var(--bunn); z-index: 0; font-family: inherit; }
 .sokrad { position: absolute; top: 10px; left: 10px; right: 10px; display: flex; gap: 8px; z-index: 500; max-width: 520px; }
-.sokrad input, .sokrad select { height: 46px; border: 1px solid var(--strek); border-radius: 10px; background: var(--flate); padding: 0 12px; box-shadow: 0 1px 5px rgba(0,0,0,.18); }
+.sokrad input, .sokrad select { height: 46px; border: 1px solid var(--strek); border-radius: var(--r); background: var(--flate); padding: 0 12px; box-shadow: 0 1px 5px rgba(0,0,0,.18); }
 .sokrad input { flex: 1; min-width: 0; }
 .sokliste { position: absolute; top: 62px; left: 10px; right: 10px; max-width: 520px; max-height: 60%; overflow: auto; z-index: 600; background: var(--flate); border: 1px solid var(--strek); border-radius: 10px; box-shadow: 0 6px 22px rgba(0,0,0,.25); }
 .valg { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 54px; padding: 8px 14px; border: 0; border-bottom: 1px solid var(--strek); background: none; text-align: left; }
@@ -58,13 +57,9 @@ h3 { font-weight: 800; font-size: 1.05rem; margin: 22px 0 6px; }
 .sikte { position: absolute; left: 50%; top: 50%; width: 48px; height: 48px; transform: translate(-50%, -50%); fill: #C9301C; stroke: #C9301C; stroke-width: 3; filter: drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1.5px #fff); }
 .plasserboks { pointer-events: auto; position: absolute; left: 0; right: 0; bottom: 0; background: var(--flate); padding: 14px 16px 16px; border-radius: 14px 14px 0 0; box-shadow: 0 -4px 22px rgba(0,0,0,.25); }
 .plasserboks p { margin: 0 0 10px; font-weight: 600; }
-.hoved { position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 500; min-height: 54px; padding: 4px 26px; border: 0; border-radius: 12px; background: var(--rod); color: #fff; font-weight: 800; font-size: 1.1rem; white-space: nowrap; box-shadow: 0 3px 12px rgba(0,0,0,.35); }
+.hoved { position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 500; min-height: 54px; padding: 4px 26px; border: 0; border-radius: calc(var(--r) + 2px); background: var(--hoved); color: var(--paa-hoved); font-weight: 800; font-size: 1.1rem; white-space: nowrap; box-shadow: 0 3px 12px rgba(0,0,0,.35); }
 .hoved:disabled { opacity: .8; }
 .leaflet-control-attribution { font-size: 10px; }
-
-.varde { width: 30px; height: 34px; fill: var(--rod); }
-.leaflet-marker-icon .varde { fill: #C9301C; stroke: #fff; stroke-width: 2.4; paint-order: stroke; overflow: visible; }
-.vardeboks { background: none; border: 0; }
 
 .ark { position: fixed; left: 0; right: 0; bottom: var(--nav-h); z-index: 900; max-height: 58vh; overflow: auto; background: var(--flate); border-top: 1px solid var(--strek); border-radius: 14px 14px 0 0; box-shadow: 0 -4px 22px rgba(0,0,0,.25); padding: 16px; }
 @media (min-width: 760px) { .ark { left: auto; right: 12px; bottom: calc(var(--nav-h) + 12px); width: 390px; border-radius: 14px; border: 1px solid var(--strek); } }
@@ -72,13 +67,12 @@ h3 { font-weight: 800; font-size: 1.05rem; margin: 22px 0 6px; }
 .hode h2 { overflow-wrap: anywhere; }
 .under { margin: 2px 0 12px; color: var(--dempet); }
 .kryss { flex: none; width: 44px; height: 44px; margin: -8px -8px 0 0; border: 0; background: none; font-size: 1.1rem; }
-.knapp { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 4px 18px; border: 1px solid var(--gran); border-radius: 10px; background: var(--gran); color: #fff; font-weight: 600; cursor: pointer; }
+.knapp { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 4px 18px; border: 1px solid var(--gran); border-radius: var(--r); background: var(--gran); color: var(--paa-gran); font-weight: 600; cursor: pointer; }
 .knapp.lett { background: none; color: var(--lenke); border-color: var(--lenke); }
 .knapp:disabled { opacity: .6; }
 .knapp:focus-within { outline: 3px solid var(--lenke); outline-offset: 2px; }
 .lenke { border: 0; background: none; padding: 8px 0; min-height: 40px; color: var(--lenke); text-decoration: underline; }
-.lenke.fare { color: var(--rod); }
-@media (prefers-color-scheme: dark) { .lenke.fare { color: #FF8D7C; } .varde { fill: #F0563F; } }
+.lenke.fare { color: var(--fare); }
 .rad { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .rad input { flex: 1; min-width: 0; }
 
@@ -107,17 +101,15 @@ form.boks > label, .felt { display: flex; flex-direction: column; gap: 5px; font
 .terning label { position: relative; }
 .terning input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
 .terning span { display: grid; place-items: center; aspect-ratio: 1; border: 1.5px solid var(--dempet); border-radius: 9px; font-weight: 800; font-size: 1.15rem; }
-.terning input:checked + span { background: var(--gran); border-color: var(--gran); color: #fff; }
+.terning input:checked + span { background: var(--gran); border-color: var(--gran); color: var(--paa-gran); }
 .terning input:focus-visible + span { outline: 3px solid var(--lenke); outline-offset: 2px; }
 
 .aar { display: flex; justify-content: space-between; align-items: baseline; margin-top: 22px; padding-bottom: 6px; border-bottom: 2px solid var(--blekk); }
 .aar:first-child { margin-top: 0; } .aar h2 { margin: 0; } 
 .liste .valg { padding-inline: 0; align-items: flex-start; }
-.liste .valg .varde { flex: none; }
-.tom { text-align: center; padding: 48px 12px; } .tom .varde { width: 90px; height: 102px; }
+.tom { text-align: center; padding: 48px 12px; } .tom .merke { width: 96px; height: 96px; }
 .tall { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
 .tall div { border-top: 3px solid var(--gran); padding-top: 8px; } .tall b { display: block; font-size: 2.1rem; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; } .tall span { color: var(--dempet); font-size: .9rem; }
-@media (prefers-color-scheme: dark) { .tall div { border-color: var(--lenke); } }
 .stolper { display: grid; grid-template-columns: max-content 1fr max-content; gap: 8px 12px; align-items: center; font-variant-numeric: tabular-nums; }
 .stolper i { display: block; height: 16px; border-radius: 0 4px 4px 0; background: var(--lenke); min-width: 2px; } .stolper i.null { background: var(--strek); }
 .radliste { list-style: none; margin: 0; padding: 0; } .radliste li { border-bottom: 1px solid var(--strek); }
@@ -131,13 +123,13 @@ form.boks > label, .felt { display: flex; flex-direction: column; gap: 5px; font
 .omraade .knapp { padding-inline: 8px; text-align: center; line-height: 1.25; }
 .omraade label { display: flex; flex-direction: column; gap: 4px; font-size: .875rem; font-weight: 600; }
 .omraade select { height: 46px; border: 1px solid var(--dempet); border-radius: 8px; background: var(--flate); padding: 0 10px; font-weight: 400; font-size: 1rem; }
-.forslag { background: var(--flate); border: 1px solid var(--strek); border-radius: 12px; padding: 14px 16px 8px; margin-bottom: 12px; }
+.forslag { background: var(--flate); border: 1px solid var(--strek); border-radius: var(--r); padding: 14px 16px 8px; margin-bottom: 12px; }
 .forslag h3 { margin: 0; font-size: 1.15rem; overflow-wrap: anywhere; } .forslag p { margin: 3px 0 0; color: var(--dempet); }
 .forslag .rad { gap: 0 20px; } .rad > a.lenke { display: inline-flex; align-items: center; }
 
-.valgtboks { border: 4px solid #FFC400; border-radius: 50%; background: rgba(255,196,0,.22); box-shadow: 0 0 0 2px #14241F, inset 0 0 0 1.5px #14241F; display: grid; place-items: center; }
-.valgtboks .prikk { width: 14px; height: 14px; border-radius: 50%; background: #2C5148; border: 2px solid #fff; } .valgtboks .utsikt { background: #1F66B0; }
-.valgtnavn { font: 600 14px/1.2 Overpass, system-ui, sans-serif; background: #14241F; color: #fff; border: 0; border-radius: 7px; padding: 5px 9px; box-shadow: 0 2px 8px rgba(0,0,0,.35); }
+.valgtboks { border: 4px solid var(--ring); border-radius: 50%; background: color-mix(in srgb, var(--ring) 20%, transparent); box-shadow: 0 0 0 2px var(--merkekant), inset 0 0 0 1.5px var(--merkekant); display: grid; place-items: center; }
+.valgtboks .merke { width: 24px; height: 24px; }
+.valgtnavn { font: inherit; font-weight: 600; font-size: 14px; line-height: 1.2; background: #14241F; color: #fff; border: 0; border-radius: 7px; padding: 5px 9px; box-shadow: 0 2px 8px rgba(0,0,0,.35); }
 .valgtnavn.leaflet-tooltip-top::before { border-top-color: #14241F; }
 
 #delBilde { display: block; align-self: center; max-width: 100%; height: 35vh; border-radius: 10px; } #delBilde:not([src]) { visibility: hidden; }
@@ -145,3 +137,6 @@ form.boks > label, .felt { display: flex; flex-direction: column; gap: 5px; font
 .velg img { width: 72px; height: 72px; } .velg span { display: grid; place-items: center; width: 72px; height: 72px; background: #17433A; color: #fff; font-size: .8125rem; line-height: 1.2; }
 .velg [aria-pressed=true] { box-shadow: 0 0 0 2px var(--flate), 0 0 0 5px var(--lenke); } .velg { gap: 14px; padding: 5px; }
 .tur .rad { gap: 0 24px; }
+.skinbtn svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+.ai-row .ai-btn + .ai-btn { margin-left: 4px; }
+.to { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .to label { display: flex; flex-direction: column; gap: 5px; font-weight: 600; font-size: .9375rem; min-width: 0; }

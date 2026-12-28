@@ -1,6 +1,6 @@
 # ToppSanker
 Logg over turer til topper og utsiktspunkter i Agder. PWA uten byggesteg.
-Filer: `index.html`, `css/app.css`, `js/logikk.js` (ren logikk, testes i Node), `js/lager.js` (localStorage/IndexedDB), `js/github.js` (synk), `js/del.js` (delebildet), `js/app.js` (skjerm), `sw.js`, `data/topper.json` (bygges av Action), `data/turer.json` (skrives fra appen), `tools/build_topper.py`.
+Filer: `index.html`, `css/app.css`, `js/logikk.js` (ren logikk, testes i Node), `js/lager.js` (localStorage/IndexedDB), `js/github.js` (synk), `js/del.js` (delebildet), `js/skins.js` + `css/skins.css` (fem skins), `js/app.js` (skjerm), `sw.js`, `data/topper.json` (bygges av Action), `data/turer.json` (skrives fra appen), `tools/build_topper.py`.
 Nettside: https://kilemann.github.io/ToppSanker/
 
 ## Regler for alt arbeid i dette repoet
@@ -14,6 +14,7 @@ Nettside: https://kilemann.github.io/ToppSanker/
 
 ## Valg brukeren har tatt
 - Bare selve toppen logges, ikke ruta. Én bruker. Agder først.
+- Fem skins, valgt av brukeren: Nordic Explorer, Summit Dark, Adventure Atlas, Arctic Peak, Rainbow (som i de andre appene).
 - Turene lagres i dette repoet. Rør aldri `data/turer.json` for hånd uten at brukeren ber om det.
 - Repoet er åpent: turfølge og bilder skal ikke sendes dit (`tilOffentlig` i `js/logikk.js`).
 

@@ -22,12 +22,12 @@ test('all egen kode lastes med ?v=versjon', () => {
 });
 test('alle filer i index.html, manifestet og fontene finnes', () => {
   const filer = [...les('index.html').matchAll(/(?:src|href)="((?:js|css|icons|vendor)\/[^"?]+)/g)].map((m) => m[1]);
-  filer.push(...JSON.parse(les('manifest.webmanifest')).icons.map((i) => i.src), ...[...les('css/app.css').matchAll(/\.\.\/(fonts\/[^)]+)/g)].map((m) => m[1]));
+  filer.push(...JSON.parse(les('manifest.webmanifest')).icons.map((i) => i.src), ...[...(les('css/app.css') + les('css/skins.css')).matchAll(/\.\.\/(fonts\/[^)]+)/g)].map((m) => m[1]));
   for (const f of filer) assert.ok(existsSync(new URL(f, rot)), f);
 });
 test('navn, versjon og (i)-knapp øverst til venstre', () => {
   assert.match(les('index.html'), /class="ai-row">[\s\S]*?ToppSanker<span class="ai-ver" id="versionTop">[\s\S]*?id="aiBtn"/);
 });
 test('kartadressen har Kartverkets WMTS-versjon, ikke appens', () => {
-  assert.ok(les('js/app.js').includes('https://cache.kartverket.no/v1/wmts/1.0.0/topo/default/webmercator/{z}/{y}/{x}.png'));
+  assert.ok(les('js/app.js').includes('https://cache.kartverket.no/v1/wmts/1.0.0/{lag}/default/webmercator/{z}/{y}/{x}.png'));
 });

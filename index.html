@@ -9,13 +9,17 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="vendor/leaflet.css">
-  <link rel="stylesheet" href="css/app.css?v=1.3.0">
+  <link rel="stylesheet" href="css/app.css?v=1.4.0">
+  <link rel="stylesheet" href="css/skins.css?v=1.4.0">
+  <script>/* Setter skin før siden tegnes, så den ikke blinker */
+    (function () { var s; try { s = localStorage.getItem('toppsanker.skin'); } catch (e) {} if (!/^(nordic|dark|atlas|arctic|rainbow)$/.test(s)) s = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'nordic'; document.documentElement.dataset.skin = s; })();</script>
 </head>
 <body>
   <header class="topbar">
     <div class="ai-row">
       <h1 class="brand">ToppSanker<span class="ai-ver" id="versionTop"></span></h1>
       <button type="button" class="ai-btn" id="aiBtn" aria-label="Om appen og hjelp" aria-haspopup="dialog">i</button>
+      <button type="button" class="ai-btn skinbtn" id="skinBtn" aria-label="Velg skin" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.7 0 2-1.2 1.4-2.3-.7-1.3.1-2.7 1.6-2.700H18a3 3 0 0 0 3-3c0-5.5-4-10-9-10z"/><path d="M7.5 12h.01M9.5 7.800h.01M14.5 7.800h.01" stroke-width="3" stroke-linecap="round"/></svg></button>
     </div>
     <button type="button" class="synk" id="synkBtn" aria-haspopup="dialog">Lagring</button>
   </header>
@@ -66,11 +70,12 @@
       <p class="under" id="turTopp"></p>
       <label>Dato<input type="date" id="tDato" required></label>
       <fieldset class="terning"><legend>Terningkast</legend><div id="tTerning"></div></fieldset>
+      <div class="to"><label>Lengde (km)<input type="number" id="tKm" min="0" max="200" step="0.1" inputmode="decimal"></label><label>Stigning (m)<input type="number" id="tStigning" min="0" max="5000" step="1" inputmode="numeric"></label></div>
       <label>Notat<textarea id="tNotat" rows="3" maxlength="1000" placeholder="Fin utsikt, bratt siste biten"></textarea></label>
       <label>Med på turen<input id="tMed" maxlength="120" autocomplete="off"></label>
       <div class="felt"><span>Bilder</span><div class="bilder" id="tBilder"></div>
         <label class="knapp lett">Legg til bilder<input type="file" id="tFil" accept="image/*" multiple hidden></label></div>
-      <p class="liten">Topp, dato, terningkast og notat lagres på GitHub, der alle kan lese dem. Turfølge og bilder blir bare på mobilen.</p>
+      <p class="liten">Topp, dato, terningkast, lengde, stigning og notat lagres på GitHub, der alle kan lese dem. Turfølge og bilder blir bare på mobilen.</p>
       <button type="submit" class="knapp" id="tLagre">Lagre tur</button>
     </form>
   </div>
@@ -96,6 +101,11 @@
       <label>Tekst på bildet<input id="delTekst" maxlength="160" autocomplete="off"></label>
       <div class="rad"><button type="submit" class="knapp" id="delSend">Del</button><button type="button" class="knapp lett" id="delLast">Last ned bildet</button></div>
     </form>
+  </div>
+
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><path id="stempelbue" d="M16.5 71A45 45 0 1 1 103.5 71"/></defs></svg>
+  <div class="dialog" id="skinDialog" role="dialog" aria-modal="true" aria-labelledby="skinTittel" hidden>
+    <div class="boks"><div class="hode"><h2 id="skinTittel">Velg skin</h2><button type="button" class="kryss" data-lukk aria-label="Lukk">✕</button></div><div class="skinliste" id="skinListe"></div></div>
   </div>
 
   <div class="dialog" id="lagringDialog" role="dialog" aria-modal="true" aria-labelledby="lagringTittel" hidden>
@@ -130,19 +140,21 @@
       <ul>
         <li><b>På toppen:</b> trykk «Jeg er på toppen». Mobilen finner de nærmeste toppene, og du velger riktig.</li>
         <li><b>Gamle turer:</b> trykk på en topp i kartet, eller søk den opp, og velg «Logg tur». Sett datoen selv.</li>
-        <li><b>Mangler toppen?</b> Trykk pluss-knappen på kartet, dra kartet til krysset står på toppen og gi den navn. Du kan også holde fingeren på kartet. Egne punkter er hvite med grønn kant.</li>
+        <li><b>Mangler toppen?</b> Trykk pluss-knappen på kartet, dra kartet til krysset står på toppen og gi den navn. Du kan også holde fingeren på kartet. Egne punkter er hvite med farget kant.</li>
         <li><b>Forslag:</b> velg et område, så foreslår appen topper du ikke har logget. Avstanden er luftlinje fra stedet du valgte, så turen blir lengre å gå. Topper med sti innen 100 m kommer først. Sti er hentet fra OpenStreetMap og kan mangle eller være feil, så sjekk kartet før du går.</li>
         <li><b>Del:</b> trykk på en topp du har logget og velg «Del» på turen. Du ser bildet før det deles, og turfølge blir ikke med.</li>
-        <li><b>Varden:</b> toppene du har vært på får en varde. Den vokser når du kommer tilbake, opptil fjerde tur.</li>
+        <li><b>Skins:</b> trykk på paletten øverst for å velge mellom fem utseender. Kart, markører og statistikk følger skinnet.</li>
+        <li><b>Markører:</b> besøkte topper får eget ikon i skinnets farge, med tall når du har vært der flere ganger. Utsiktspunkter du ikke har besøkt, er runde.</li>
       </ul>
       <h3>Uten dekning</h3>
       <p>Appen og alle toppene ligger på mobilen etter første besøk. Kartet virker der du har sett på det før, så zoom inn på området hjemme. Turer lagres på mobilen og sendes til GitHub når du får nett.</p>
       <h3>Hva som lagres hvor</h3>
-      <p>Topp, dato, terningkast, notat og egne punkter lagres i <a href="https://github.com/kilemann/ToppSanker/blob/main/data/turer.json" target="_blank" rel="noopener">data/turer.json</a>. Repoet er åpent, så alle kan lese fila, og slettede turer finnes fortsatt i historikken. Turfølge og bilder forlater ikke mobilen, bortsett fra i kopien du laster ned selv.</p>
+      <p>Topp, dato, terningkast, lengde, stigning, notat og egne punkter lagres i <a href="https://github.com/kilemann/ToppSanker/blob/main/data/turer.json" target="_blank" rel="noopener">data/turer.json</a>. Repoet er åpent, så alle kan lese fila, og slettede turer finnes fortsatt i historikken. Turfølge og bilder forlater ikke mobilen, bortsett fra i kopien du laster ned selv.</p>
       <h3>Om toppene</h3>
       <p>Toppene kommer fra <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (© bidragsyterne, ODbL) og Kartverkets stedsnavn. Der kilden mangler høyde, er den hentet fra Kartverkets høydedata og merket «ca.». Kart © Kartverket. <span id="dataInfo"></span></p>
       <h3>Versjoner</h3>
       <div class="ai-vlog">
+        <b>v1.4.0</b><span>Fem skins, og lengde og stigning på turene.</span>
         <b>v1.3.0</b><span>Del turer til Snapchat, Facebook og andre apper.</span>
         <b>v1.2.1</b><span>Valgt topp markeres med gul ring og navn på kartet.</span>
         <b>v1.2.0</b><span>Ny fane med turforslag: velg et område og få topper du ikke har logget.</span>
@@ -157,6 +169,6 @@
   <div class="melding" id="melding" role="status" hidden></div>
 
   <script src="vendor/leaflet.js"></script>
-  <script type="module" src="js/app.js?v=1.3.0"></script>
+  <script type="module" src="js/app.js?v=1.4.0"></script>
 </body>
 </html>

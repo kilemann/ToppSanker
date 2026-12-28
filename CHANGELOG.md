@@ -1,5 +1,11 @@
 # Endringslogg – ToppSanker
 
+## [1.4.0] – 2026-12-28
+- Fem skins: Nordic Explorer, Summit Dark, Adventure Atlas, Arctic Peak og Rainbow. Hvert skin har egne farger, skrift, kart, markører og statistikkside. Valget huskes på enheten.
+- Fjellikoner og flagg med antall turer erstatter varden. I Rainbow er varden med, i regnbuefarger.
+- Valgfrie felt for lengde (km) og stigning (m) når du logger, med summer i statistikken.
+- Ny statistikk: turer per måned, ytterpunkter på kartet, stempler, turdagbok og bildekort.
+
 ## [1.3.0] – 2026-12-28
 - Del en tur til Snapchat, Facebook og andre apper via mobilens delemeny. Appen lager et bilde med toppnavn, høyde, dato, terningkast og valgfri tekst.
 - Velg eget bilde eller tegnet fjellbakgrunn, og høyt (story) eller vanlig (innlegg) format. Bildet kan også lastes ned.

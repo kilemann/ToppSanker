@@ -1,4 +1,4 @@
-# ToppSanker v1.3.0
+# ToppSanker v1.4.0
 
 Loggfør turer til topper og utsiktspunkter i Agder.
 
@@ -21,4 +21,4 @@ Lag en fine-grained token med tilgang bare til dette repoet og **Contents: Read 
 ## Utvikling
 `npm test` (Node 22, ingen avhengigheter). Endringer står i `CHANGELOG.md`.
 
-Tredjepart: Leaflet 1.9.4 (`vendor/`, BSD-2) og fonten Overpass (`fonts/`, OFL).
+Tredjepart: Leaflet 1.9.4 (`vendor/`, BSD-2) og fontene Overpass, Chakra Petch, Alegreya, Jost og Comic Neue (`fonts/`, OFL).
