@@ -9,7 +9,7 @@ export const SKINS = [
   { id: 'atlas', navn: 'Adventure Atlas', txt: 'Sand, olivengrønn og brun', tema: '#4A3421', prover: ['#E9DBB9', '#5B6236', '#6B4423'],
     kart: 'toporaster', topp: '#6B4423', utsikt: '#5B6236', kant: '#F6ECD2', tall: ['stempler', 'dagbok', 'kommuner', 'tall3', 'antall', 'hoyest', 'aar', 'oftest'] },
   { id: 'arctic', navn: 'Arctic Peak', txt: 'Isblå, hvit og marineblå', tema: '#0F2747', prover: ['#EAF4FB', '#2F7FC4', '#0F2747'],
-    kart: 'topo', relieff: true, topp: '#2069B4', utsikt: '#0F2747', kant: '#fff', tall: ['kort', 'tall3', 'antall', ...FELLES] },
+    kart: 'topograatone', relieff: true, topp: '#2069B4', utsikt: '#0F2747', kant: '#fff', tall: ['kort', 'tall3', 'antall', ...FELLES] },
   { id: 'rainbow', navn: 'Rainbow', txt: 'Tulleskin med enhjørninger 🦄', tema: '#FFC2E2', prover: ['#FF2D95', '#FFE600', '#00A8E0'],
     kart: 'topo', topp: ['#E00000', '#E87000', '#B89A00', '#14A81E', '#0095D0', '#0050FF', '#8B00FF'], utsikt: '#FF2D95', kant: '#fff', tall: ['tall4', 'antall', 'maaned', ...FELLES] },
 ];

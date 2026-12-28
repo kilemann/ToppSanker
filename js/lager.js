@@ -1,5 +1,5 @@
 // Lagring på enheten: turer i localStorage, bilder i IndexedDB.
-import { tomData, gyldigData } from './logikk.js?v=1.4.0';
+import { tomData, gyldigData } from './logikk.js?v=1.4.1';
 
 const DATA = 'toppsanker.data', NOKKEL = 'toppsanker.nokkel', USENDT = 'toppsanker.usendt';
 

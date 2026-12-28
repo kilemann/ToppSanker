@@ -27,7 +27,7 @@
   --besokt: #FF6A13; --ubesokt: #23272C; --sno: #FFD9BF; --merkekant: #0C0D0F; --ring: #fff;
   color-scheme: dark; font-family: 'Chakra Petch', system-ui, sans-serif;
 }
-:root[data-skin=dark] .leaflet-tile-pane { filter: invert(1) brightness(.92) contrast(1.35); }
+:root[data-skin=dark] .leaflet-tile-pane { filter: invert(1) brightness(1.3) contrast(1.12); }
 :root[data-skin=dark] .merke:not(.besokt) .fjell { stroke: #FF8A3D; }
 :root[data-skin=dark] .merkeboks .besokt { filter: drop-shadow(0 0 5px #FF6A13) drop-shadow(0 0 1px #000); }
 :root[data-skin=dark] .leaflet-control-attribution { background: rgba(12,13,15,.8); color: #A3ABB3; } :root[data-skin=dark] .leaflet-control-attribution a { color: #FF8A3D; }
@@ -41,7 +41,7 @@
   font-family: Alegreya, Georgia, serif; font-size: 17px;
 }
 :root[data-skin=atlas] body { background: radial-gradient(ellipse at 50% 40%, #F0E4C6, #E3D2A8) fixed; font-size: 17px; }
-:root[data-skin=atlas] .leaflet-tile-pane { filter: sepia(.62) saturate(.85) brightness(.97) contrast(.98); }
+:root[data-skin=atlas] .leaflet-tile-pane { filter: sepia(.8) saturate(.95) brightness(.94); }
 :root[data-skin=atlas] #kart::after { content: ''; position: absolute; inset: 0; z-index: 450; pointer-events: none; box-shadow: inset 0 0 70px rgba(74,52,33,.42); }
 .merke .stang { stroke: #33261A; stroke-width: 2.4; stroke-linecap: round; } .merke .flagg { fill: var(--besokt); stroke: #F6ECD2; stroke-width: 1.4; paint-order: stroke; } .merke .fot { fill: #33261A; }
 :root[data-skin=atlas] .forslag, :root[data-skin=atlas] .boks, :root[data-skin=atlas] .ark { outline: 1px solid var(--strek); outline-offset: -6px; }
@@ -53,8 +53,8 @@
   --besokt: #E0A100; --ubesokt: #2069B4; --sno: #fff; --merkekant: #fff; --ring: #0F2747;
   font-family: Jost, system-ui, sans-serif;
 }
-:root[data-skin=arctic] .leaflet-tile-pane { filter: saturate(.35) hue-rotate(75deg) brightness(1.1); }
-:root[data-skin=arctic] .leaflet-relieff-pane { mix-blend-mode: multiply; filter: brightness(1.35) contrast(1.25); opacity: .85; }
+:root[data-skin=arctic] .leaflet-tile-pane { filter: sepia(.6) hue-rotate(172deg) saturate(1.5) brightness(1.14); }
+:root[data-skin=arctic] .leaflet-relieff-pane { mix-blend-mode: multiply; filter: brightness(1.42) contrast(1.1); opacity: .75; }
 
 /* 5. Rainbow: som i de andre appene (pastell regnbue, Comic Sans, rosa aksent, emoji) */
 :root[data-skin=rainbow] {

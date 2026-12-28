@@ -1,5 +1,9 @@
 # Endringslogg – ToppSanker
 
+## [1.4.1] – 2026-12-28
+- Kartfarger justert: isblått i Arctic Peak, tydeligere høydekurver i Summit Dark og varmere papir i Adventure Atlas.
+- Navnelappen på valgt topp følger skinnets farger.
+
 ## [1.4.0] – 2026-12-28
 - Fem skins: Nordic Explorer, Summit Dark, Adventure Atlas, Arctic Peak og Rainbow. Hvert skin har egne farger, skrift, kart, markører og statistikkside. Valget huskes på enheten.
 - Fjellikoner og flagg med antall turer erstatter varden. I Rainbow er varden med, i regnbuefarger.

@@ -9,8 +9,8 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="vendor/leaflet.css">
-  <link rel="stylesheet" href="css/app.css?v=1.4.0">
-  <link rel="stylesheet" href="css/skins.css?v=1.4.0">
+  <link rel="stylesheet" href="css/app.css?v=1.4.1">
+  <link rel="stylesheet" href="css/skins.css?v=1.4.1">
   <script>/* Setter skin før siden tegnes, så den ikke blinker */
     (function () { var s; try { s = localStorage.getItem('toppsanker.skin'); } catch (e) {} if (!/^(nordic|dark|atlas|arctic|rainbow)$/.test(s)) s = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'nordic'; document.documentElement.dataset.skin = s; })();</script>
 </head>
@@ -154,6 +154,7 @@
       <p>Toppene kommer fra <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (© bidragsyterne, ODbL) og Kartverkets stedsnavn. Der kilden mangler høyde, er den hentet fra Kartverkets høydedata og merket «ca.». Kart © Kartverket. <span id="dataInfo"></span></p>
       <h3>Versjoner</h3>
       <div class="ai-vlog">
+        <b>v1.4.1</b><span>Bedre kartfarger i Arctic Peak, Summit Dark og Adventure Atlas.</span>
         <b>v1.4.0</b><span>Fem skins, og lengde og stigning på turene.</span>
         <b>v1.3.0</b><span>Del turer til Snapchat, Facebook og andre apper.</span>
         <b>v1.2.1</b><span>Valgt topp markeres med gul ring og navn på kartet.</span>
@@ -169,6 +170,6 @@
   <div class="melding" id="melding" role="status" hidden></div>
 
   <script src="vendor/leaflet.js"></script>
-  <script type="module" src="js/app.js?v=1.4.0"></script>
+  <script type="module" src="js/app.js?v=1.4.1"></script>
 </body>
 </html>
