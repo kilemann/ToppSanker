@@ -26,8 +26,8 @@ test('alle filer i index.html, manifestet og fontene finnes', () => {
   for (const f of filer) assert.ok(existsSync(new URL(f, rot)), f);
 });
 test('navn, versjon og (i)-knapp øverst til venstre', () => {
-  assert.match(les('index.html'), /class="ai-row">[\s\S]*?ToppSanker<span class="ai-ver" id="versionTop">[\s\S]*?id="aiBtn"/);
+  assert.match(les('index.html'), /class="ai-row">[\s\S]*?Topp<em>Sanker<\/em><span class="ai-ver" id="versionTop">[\s\S]*?id="aiBtn"/);
 });
 test('kartadressen har Kartverkets WMTS-versjon, ikke appens', () => {
-  assert.ok(les('js/app.js').includes('https://cache.kartverket.no/v1/wmts/1.0.0/{lag}/default/webmercator/{z}/{y}/{x}.png'));
+  assert.ok(les('js/app.js').includes('https://cache.kartverket.no/v1/wmts/1.0.0/topo/default/webmercator/{z}/{y}/{x}.png'));
 });

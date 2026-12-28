@@ -1,5 +1,10 @@
 # Endringslogg – ToppSanker
 
+## [1.5.0] – 2026-12-28
+- Nye skins, de samme som i Himmelur: Mørk, Himmel, Lys, Solnedgang og Rainbow. De erstatter skinnene fra 1.4.
+- Kart og markører er tilbake til slik de var i 1.3.0, og er like i alle skins.
+- Én felles statistikkside. Lengde og stigning beholdes.
+
 ## [1.4.1] – 2026-12-28
 - Kartfarger justert: isblått i Arctic Peak, tydeligere høydekurver i Summit Dark og varmere papir i Adventure Atlas.
 - Navnelappen på valgt topp følger skinnets farger.

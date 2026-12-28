@@ -86,6 +86,5 @@ test('turforslag: bare uloggede innen radius, sti først, ikke tett inntil en lo
 test('lengde og stigning summeres, og er tomme når ingenting er fylt inn', () => {
   const a = statistikk([tur('1', P[0], '2026-01-01', { km: 4.5, stigning: 200 }), tur('2', P[1], '2026-03-01')], P);
   assert.deepEqual([a.km, a.stigning, a.maaneder[0], a.maaneder[2]], [4.5, 200, 1, 1]);
-  assert.equal(a.ytterpunkter[0][1].p.id, 'b');
   assert.equal(statistikk([tur('1', P[0], '2026-01-01')], P).km, null);
 });

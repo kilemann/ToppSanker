@@ -1,18 +1,17 @@
-import { VERSION } from './version.js?v=1.4.1';
+import { VERSION } from './version.js?v=1.5.0';
 import {
   esc, KAT, avstandTekst, hoydeTekst, navnFor, lesTopper, naermeste, sok, levende, nyId, iDag, datoTekst, avtrykk,
-  kobleTurer, gyldigData, flett, statistikk, foreslaa, retning,
-} from './logikk.js?v=1.4.1';
-import * as lager from './lager.js?v=1.4.1';
-import { SKINS, finnSkin, merkeSvg, stempelSvg } from './skins.js?v=1.4.1';
-import { lagDelebilde } from './del.js?v=1.4.1';
-import { synk, sjekkNokkel } from './github.js?v=1.4.1';
+  kobleTurer, gyldigData, flett, statistikk, vardeSvg, foreslaa, retning,
+} from './logikk.js?v=1.5.0';
+import * as lager from './lager.js?v=1.5.0';
+import { SKINS, finnSkin } from './skins.js?v=1.5.0';
+import { lagDelebilde } from './del.js?v=1.5.0';
+import { synk, sjekkNokkel } from './github.js?v=1.5.0';
 
 const $ = (id) => document.getElementById(id);
 // 1.0.0 er WMTS-versjonen hos Kartverket, ikke appens versjon
-const TOPO = 'https://cache.kartverket.no/v1/wmts/1.0.0/{lag}/default/webmercator/{z}/{y}/{x}.png';
+const TOPO = 'https://cache.kartverket.no/v1/wmts/1.0.0/topo/default/webmercator/{z}/{y}/{x}.png';
 let skin = finnSkin(document.documentElement.dataset.skin);
-const merke = (n) => merkeSvg(skin.id, n);
 $('versionTop').textContent = 'v' + VERSION;
 
 let data = lager.lesData();
@@ -63,21 +62,7 @@ document.addEventListener('click', (e) => {
 /* ---------- Kart ---------- */
 const kart = L.map('kart', { zoomControl: false, minZoom: 7, maxZoom: 18 }).setView([58.25, 7.95], 10);
 try { const u = JSON.parse(localStorage.getItem('toppsanker.utsnitt')); if (u) kart.setView(u.slice(0, 2), u[2]); } catch { /* starter rundt Kristiansand */ }
-const grunnkart = L.tileLayer(TOPO, { lag: skin.kart, maxZoom: 18, maxNativeZoom: 18, attribution: '© <a href="https://www.kartverket.no/">Kartverket</a> · © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(kart);
-// Terrengskygge fra Kartverket, lagt over kartet i skins som har relieff
-kart.createPane('relieff').style.zIndex = 210;
-kart.getPane('relieff').style.pointerEvents = 'none';
-const relieff = L.tileLayer.wms('https://wms.geonorge.no/skwms1/wms.hoyde-dtm-nhm-25833', { layers: 'NHM_DTM_25833:skyggerelieff', format: 'image/jpeg', version: '1.3.0', pane: 'relieff', maxZoom: 18 });
-/** Lite fjell tegnet på lerretet: samme fart som sirkler, selv med tusenvis. */
-const Fjellprikk = L.CircleMarker.extend({
-  _updatePath() {
-    const v = this._renderer;
-    if (!v._drawing || this._empty()) return;
-    const { x, y } = this._point, r = this._radius, c = v._ctx;
-    c.beginPath(); c.moveTo(x - r * 1.25, y + r * 0.85); c.lineTo(x, y - r * 1.15); c.lineTo(x + r * 1.25, y + r * 0.85); c.closePath();
-    v._fillStroke(c, this);
-  },
-});
+L.tileLayer(TOPO, { maxZoom: 18, maxNativeZoom: 18, attribution: '© <a href="https://www.kartverket.no/">Kartverket</a> · © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(kart);
 const lerret = L.canvas({ tolerance: 10, padding: 0.2 });
 const lag = L.layerGroup().addTo(kart);
 const valgtLag = L.layerGroup().addTo(kart);
@@ -86,11 +71,11 @@ function merkValgt() {
   valgtLag.clearLayers();
   const p = valgt && perId.get(valgt);
   if (!p) return;
-  const besokt = perTopp.has(p.id), d = besokt ? 56 : 44, opp = besokt ? 14 : 0;
+  const besokt = perTopp.has(p.id), d = besokt ? 54 : 38;
   L.marker([p.lat, p.lon], {
-    icon: L.divIcon({ className: 'valgtboks', html: besokt ? '' : merke(0), iconSize: [d, d], iconAnchor: [d / 2, d / 2 + opp] }),
+    icon: L.divIcon({ className: 'valgtboks', html: `<i class="${besokt ? '' : p.kat === 'u' ? 'prikk utsikt' : 'prikk'}"></i>`, iconSize: [d, d], iconAnchor: [d / 2, d / 2 + (besokt ? 14 : 0)] }),
     interactive: false, keyboard: false, zIndexOffset: -1000,
-  }).bindTooltip(esc(navnFor(p)), { permanent: true, direction: 'top', offset: [0, -d / 2 - opp - 2], className: 'valgtnavn' }).addTo(valgtLag);
+  }).bindTooltip(esc(navnFor(p)), { permanent: true, direction: 'top', offset: [0, besokt ? -42 : -20], className: 'valgtnavn' }).addTo(valgtLag);
 }
 
 function tegnKart() {
@@ -104,7 +89,7 @@ function tegnKart() {
     if (turer) {
       if (filter === 'ikke') continue;
       L.marker([p.lat, p.lon], {
-        icon: L.divIcon({ className: 'merkeboks', html: merke(turer.length), iconSize: [36, 36], iconAnchor: [18, 31.5] }),
+        icon: L.divIcon({ className: 'vardeboks', html: vardeSvg(turer.length), iconSize: [30, 34], iconAnchor: [15, 32] }),
         title: `${navnFor(p)}, ${turer.length} ${turer.length === 1 ? 'tur' : 'turer'}`, alt: navnFor(p),
       }).on('click', () => visTopp(p.id)).addTo(lag);
     } else if (filter !== 'besokt') ubesokt.push(p);
@@ -121,9 +106,7 @@ function tegnKart() {
     ubesokt = [...ruter.values(), ...egne]; skjult = alle - ubesokt.length;
   }
   for (const p of ubesokt) {
-    let farge = p.kat === 'u' ? skin.utsikt : skin.topp;
-    if (Array.isArray(farge)) farge = farge[Math.round(p.lat * 1e5) % farge.length];
-    new (p.kat === 'u' ? L.CircleMarker : Fjellprikk)([p.lat, p.lon], { renderer: lerret, radius: p.egen || zoom >= 11 ? 7 : 5, weight: p.egen ? 3.5 : 2, color: p.egen ? farge : skin.kant, fillColor: p.egen ? '#fff' : farge, fillOpacity: 1 })
+    L.circleMarker([p.lat, p.lon], { renderer: lerret, radius: p.egen ? 7 : zoom < 11 ? 4.5 : 7, weight: p.egen ? 3.5 : 2, color: p.egen ? (p.kat === 'u' ? '#1F66B0' : '#2C5148') : '#fff', fillColor: p.egen ? '#fff' : p.kat === 'u' ? '#1F66B0' : '#2C5148', fillOpacity: 1 })
       .on('click', (e) => { L.DomEvent.stopPropagation(e); visTopp(p.id); }).addTo(lag);
   }
   $('hint').textContent = skjult ? 'Zoom inn for å se flere topper' : '';
@@ -499,7 +482,7 @@ $('toppBtn').addEventListener('click', async () => {
     kart.setView([pos.lat, pos.lon], Math.max(kart.getZoom(), 14));
     $('gpsInnhold').innerHTML = `<div class="hode"><h2>${naer.length ? 'Hvilken topp er du på?' : 'Ingen kjente topper i nærheten'}</h2><button type="button" class="kryss" data-lukk aria-label="Lukk">✕</button></div>
       <p class="under">Posisjonen er nøyaktig på ${avstandTekst(Math.max(5, pos.m))}.</p>
-      <div>${naer.map(({ p, m }) => `<button type="button" class="valg" data-id="${esc(p.id)}">${perTopp.has(p.id) ? merke(perTopp.get(p.id).length) : ''}<span><b>${esc(navnFor(p))}</b><small>${esc([p.navn ? KAT[p.kat] : '', hoydeTekst(p)].filter(Boolean).join(', '))}</small></span><em>${avstandTekst(m)}</em></button>`).join('')}</div>
+      <div>${naer.map(({ p, m }) => `<button type="button" class="valg" data-id="${esc(p.id)}">${perTopp.has(p.id) ? vardeSvg(perTopp.get(p.id).length) : ''}<span><b>${esc(navnFor(p))}</b><small>${esc([p.navn ? KAT[p.kat] : '', hoydeTekst(p)].filter(Boolean).join(', '))}</small></span><em>${avstandTekst(m)}</em></button>`).join('')}</div>
       <p><button type="button" class="knapp lett" data-ny>Lag nytt punkt her</button></p>`;
     apne('gpsDialog');
   } catch (e) { meld(e.message, 6000); }
@@ -565,7 +548,7 @@ $('faneForslag').addEventListener('click', async (e) => {
 function visSok() {
   const q = $('sok').value.trim(), treff = sok(punkter, q);
   $('sokListe').hidden = q.length < 2;
-  $('sokListe').innerHTML = treff.map((p) => `<button type="button" class="valg" data-id="${esc(p.id)}">${perTopp.has(p.id) ? merke(perTopp.get(p.id).length) : ''}<span><b>${esc(navnFor(p))}</b><small>${esc([p.kommune, hoydeTekst(p)].filter(Boolean).join(', '))}</small></span></button>`).join('')
+  $('sokListe').innerHTML = treff.map((p) => `<button type="button" class="valg" data-id="${esc(p.id)}">${perTopp.has(p.id) ? vardeSvg(perTopp.get(p.id).length) : ''}<span><b>${esc(navnFor(p))}</b><small>${esc([p.kommune, hoydeTekst(p)].filter(Boolean).join(', '))}</small></span></button>`).join('')
     || `<p class="liten">Ingen treff.</p><button type="button" class="valg" data-nytt><span><b>Legg inn «${esc(q)}» på kartet</b></span></button>`;
 }
 $('sok').addEventListener('input', visSok);
@@ -595,47 +578,31 @@ document.querySelector('.faner').addEventListener('click', async (e) => {
   const b = e.target.closest('button');
   if (b) { await lukk(stabel.length); byttFane(b.dataset.fane); }
 });
-const tom = () => `<div class="tom">${merke(1)}<h2>Ingen turer ennå</h2><p>Trykk på en topp i kartet for å logge en tur du har gått.</p><button type="button" class="knapp" data-kart>Åpne kartet</button></div>`;
+const tom = () => `<div class="tom">${vardeSvg(5)}<h2>Ingen turer ennå</h2><p>Trykk på en topp i kartet for å logge en tur du har gått.</p><button type="button" class="knapp" data-kart>Åpne kartet</button></div>`;
 /** Turens topp slik den heter i dag: id-en kan ha flyttet seg når kartdataene bygges på nytt. */
 function toppFor() { const m = new Map(); for (const [id, l] of perTopp) for (const t of l) m.set(t.id, perId.get(id)); return m; }
 function tegnTurer() {
   const turer = levende(data.turer).sort((a, b) => b.dato.localeCompare(a.dato) || b.endret - a.endret), topp = toppFor();
   const aar = Map.groupBy ? Map.groupBy(turer, (t) => t.dato.slice(0, 4)) : turer.reduce((m, t) => m.set(t.dato.slice(0, 4), [...(m.get(t.dato.slice(0, 4)) || []), t]), new Map());
   $('faneTurer').innerHTML = turer.length ? [...aar].map(([a, l]) => `<div class="aar"><h2>${a}</h2><span>${l.length} ${l.length === 1 ? 'tur' : 'turer'}</span></div>
-    <div class="liste">${l.map((t) => { const p = topp.get(t.id); return `<button type="button" class="valg" data-id="${esc(p.id)}">${merke(perTopp.get(p.id).length)}<span><b>${esc(navnFor(p))}</b><small>${datoTekst(t.dato)}${p.moh != null ? ', ' + hoydeTekst(p) : ''}</small>${t.notat ? `<br><small>${esc(t.notat.length > 90 ? t.notat.slice(0, 88) + '…' : t.notat)}</small>` : ''}</span>${kastHtml(t.terning)}</button>`; }).join('')}</div>`).join('') : tom();
+    <div class="liste">${l.map((t) => { const p = topp.get(t.id); return `<button type="button" class="valg" data-id="${esc(p.id)}">${vardeSvg(perTopp.get(p.id).length)}<span><b>${esc(navnFor(p))}</b><small>${datoTekst(t.dato)}${p.moh != null ? ', ' + hoydeTekst(p) : ''}</small>${t.notat ? `<br><small>${esc(t.notat.length > 90 ? t.notat.slice(0, 88) + '…' : t.notat)}</small>` : ''}</span>${kastHtml(t.terning)}</button>`; }).join('')}</div>`).join('') : tom();
 }
-let kortBilder = [];
-/** Statistikksiden settes sammen av bolker i rekkefølgen skinnet bestemmer (js/skins.js). */
-const BOLKER = {
-  tall3: (s) => tallBoks([[s.topper, s.topper === 1 ? 'topp' : 'ulike topper'], [s.stigning, 'høydemeter'], [s.km, 'kilometer', 1]]) + maalHint(s),
-  tall4: (s) => tallBoks([[s.topper, s.topper === 1 ? 'topp' : 'ulike topper'], [s.turer, s.turer === 1 ? 'tur' : 'turer'], [s.stigning, 'høydemeter'], [s.km, 'kilometer', 1]], 'fire') + maalHint(s),
-  antall: (s) => `<p class="liten">${s.turer} ${s.turer === 1 ? 'tur' : 'turer'} og ${s.utsikt} ${s.utsikt === 1 ? 'utsiktspunkt' : 'utsiktspunkter'} i loggen.</p>`,
-  aar: (s) => { const m = Math.max(...s.aarliste.map((x) => x[1])); return `<h3>Turer per år</h3><div class="stolper">${s.aarliste.map(([a, n]) => `<span>${a}</span><i class="${n ? '' : 'null'}" style="width:${(n / m) * 100}%"></i><b>${n}</b>`).join('')}</div>`; },
-  maaned: (s) => { const m = Math.max(...s.maaneder); return `<h3>Turer per måned i ${s.sisteAar}</h3><div class="maaneder">${s.maaneder.map((n, i) => `<span>${n ? `<b>${n}</b>` : ''}<i class="${n ? '' : 'null'}"${n ? ` style="height:${(n / m) * 100}px"` : ''}></i>${'JFMAMJJASOND'[i]}</span>`).join('')}</div>`; },
-  posisjon: (s) => `<h3>Ytterpunkter</h3><ol class="radliste">${s.ytterpunkter.map(([n, b]) => tallRad(b, `${b.p.lat.toFixed(4)}° N ${b.p.lon.toFixed(4)}° Ø`, `${n}: `)).join('')}</ol>`,
-  hoyest: (s) => (s.hoyest.length ? `<h3>Høyeste topper</h3><ol class="radliste">${s.hoyest.map((b) => tallRad(b, hoydeTekst(b.p))).join('')}</ol>` : ''),
-  oftest: (s) => (s.oftest.length ? `<h3>Oftest besøkt</h3><ol class="radliste">${s.oftest.map((b) => tallRad(b, `${b.n} turer`)).join('')}</ol>` : ''),
-  kommuner: (s) => (s.kommuner.length ? `<h3>Topper sanket per kommune</h3><div class="stolper">${s.kommuner.map(([k, x]) => `<span>${esc(k)}</span><i style="width:${(x.besokt / s.kommuner[0][1].besokt) * 100}%"></i><b>${x.besokt} av ${x.alle}</b>`).join('')}</div>` : ''),
-  stempler: () => `<h3>Stempler</h3><div class="stempler">${[...perTopp].sort((a, b) => b[1][0].dato.localeCompare(a[1][0].dato)).slice(0, 60).map(([id, l]) => { const p = perId.get(id); return `<button type="button" data-id="${esc(id)}" aria-label="${esc(navnFor(p))}">${stempelSvg(navnFor(p), p.moh != null ? `${p.moh} M` : '', l[0].dato.split('-').reverse().join('.'), esc)}</button>`; }).join('')}</div>`,
-  dagbok: () => { const topp = toppFor(); return `<h3>Turdagbok</h3><div class="dagbok">${sisteTurer(5).map((t) => { const p = topp.get(t.id); return `<button type="button" data-id="${esc(p.id)}"><small>${datoTekst(t.dato)}</small><b>${esc(navnFor(p))}</b>${t.notat ? `<p>${esc(t.notat.length > 180 ? `${t.notat.slice(0, 178)}…` : t.notat)}</p>` : ''}</button>`; }).join('')}</div>`; },
-  kort: () => { const topp = toppFor(); return `<div class="kortrad">${sisteTurer(6).map((t) => { const p = topp.get(t.id); return `<button type="button" class="kort" data-id="${esc(p.id)}" data-tur="${esc(t.id)}"><svg class="bak" viewBox="0 0 400 180" preserveAspectRatio="none" aria-hidden="true"><path fill="#fff" opacity=".75" d="M0 180V90l70-40 60 45 90-85 80 75 50-30 50 40v85z"/><path fill="#14407A" opacity=".55" d="M0 180v-50l90-35 80 40 100-55 130 60v40z"/></svg><span><b>${esc(navnFor(p))}</b>${[datoTekst(t.dato), hoydeTekst(p), maalTekst(t)].filter(Boolean).join(', ')}</span></button>`; }).join('')}</div>`; },
-};
-const tallBoks = (l, klasse = '') => `<div class="tall ${klasse}">${l.map(([n, tekst, d]) => `<div><b>${n == null ? '–' : nb(n, d)}</b><span>${tekst}</span></div>`).join('')}</div>`;
-const maalHint = (s) => (s.km == null || s.stigning == null ? '<p class="liten">Fyll inn lengde og stigning på turene for å få med høydemeter og kilometer.</p>' : '');
-const tallRad = (b, hoyre, foran = '') => `<li><button type="button" data-id="${esc(b.p.id)}"><span>${foran}${esc(navnFor(b.p))}</span><span>${hoyre}</span></button></li>`;
-const sisteTurer = (n) => levende(data.turer).sort((a, b) => b.dato.localeCompare(a.dato) || b.endret - a.endret).slice(0, n);
 function tegnTall() {
-  kortBilder.forEach((u) => URL.revokeObjectURL(u)); kortBilder = [];
   if (!levende(data.turer).length) { $('faneTall').innerHTML = tom(); return; }
-  const s = statistikk(data.turer, punkter);
-  $('faneTall').innerHTML = skin.tall.map((b) => BOLKER[b](s)).join('');
-  for (const el of $('faneTall').querySelectorAll('[data-tur]')) {
-    lager.bilderFor(el.dataset.tur).then(([b]) => {
-      if (!b || !el.isConnected) return;
-      const u = URL.createObjectURL(b.blob); kortBilder.push(u);
-      el.querySelector('svg').outerHTML = `<img src="${u}" alt="">`;
-    }).catch(() => {});
-  }
+  const s = statistikk(data.turer, punkter), maksAar = Math.max(...s.aarliste.map((x) => x[1])), maksMnd = Math.max(...s.maaneder);
+  const rad = (b, hoyre) => `<li><button type="button" data-id="${esc(b.p.id)}"><span>${esc(navnFor(b.p))}</span><span>${hoyre}</span></button></li>`;
+  const tallene = [[s.topper, s.topper === 1 ? 'topp' : 'ulike topper'], [s.turer, s.turer === 1 ? 'tur' : 'turer'], [s.stigning, 'høydemeter'], [s.km, 'kilometer', 1]];
+  const paneler = [
+    `<div class="tall fire">${tallene.map(([n, tekst, d]) => `<div><b>${n == null ? '–' : nb(n, d)}</b><span>${tekst}</span></div>`).join('')}</div>
+      ${s.utsikt ? `<p class="liten">I tillegg ${s.utsikt} ${s.utsikt === 1 ? 'utsiktspunkt' : 'utsiktspunkter'}.</p>` : ''}
+      ${s.km == null || s.stigning == null ? '<p class="liten">Fyll inn lengde og stigning på turene for å få med høydemeter og kilometer.</p>' : ''}`,
+    `<h3>Turer per måned i ${s.sisteAar}</h3><div class="maaneder">${s.maaneder.map((n, i) => `<span>${n ? `<b>${n}</b>` : ''}<i class="${n ? '' : 'null'}"${n ? ` style="height:${(n / maksMnd) * 100}px"` : ''}></i>${'JFMAMJJASOND'[i]}</span>`).join('')}</div>`,
+    `<h3>Turer per år</h3><div class="stolper">${s.aarliste.map(([a, n]) => `<span>${a}</span><i class="${n ? '' : 'null'}" style="width:${(n / maksAar) * 100}%"></i><b>${n}</b>`).join('')}</div>`,
+    s.hoyest.length && `<h3>Høyeste topper</h3><ol class="radliste">${s.hoyest.map((b) => rad(b, hoydeTekst(b.p))).join('')}</ol>`,
+    s.oftest.length && `<h3>Oftest besøkt</h3><ol class="radliste">${s.oftest.map((b) => rad(b, `${b.n} turer`)).join('')}</ol>`,
+    s.kommuner.length && `<h3>Topper sanket per kommune</h3><div class="stolper">${s.kommuner.map(([k, x]) => `<span>${esc(k)}</span><i style="width:${(x.besokt / s.kommuner[0][1].besokt) * 100}%"></i><b>${x.besokt} av ${x.alle}</b>`).join('')}</div>`,
+  ];
+  $('faneTall').innerHTML = paneler.filter(Boolean).map((p) => `<section class="panel">${p}</section>`).join('');
 }
 for (const f of ['faneTurer', 'faneTall']) $(f).addEventListener('click', (e) => {
   const b = e.target.closest('button');
@@ -674,9 +641,7 @@ $('import').addEventListener('change', async (e) => {
 function visSkin() {
   document.documentElement.dataset.skin = skin.id;
   document.querySelector('meta[name=theme-color]').content = skin.tema;
-  if (grunnkart.options.lag !== skin.kart) { grunnkart.options.lag = skin.kart; grunnkart.redraw(); }
-  if (skin.relieff) relieff.addTo(kart); else relieff.remove();
-  $('skinListe').innerHTML = SKINS.map((s) => `<button type="button" data-skin-id="${s.id}" aria-pressed="${s === skin}"><span class="prove">${s.prover.map((f) => `<i style="background:${f}"></i>`).join('')}</span><span><b>${s.navn}</b><small>${s.txt}</small></span></button>`).join('');
+  $('skinListe').innerHTML = SKINS.map((s) => `<button type="button" data-skin-id="${s.id}" aria-pressed="${s === skin}"><span class="prove" style="background:${s.bak}"><i style="background:${s.sol}"></i><i style="background:${s.mane}"></i></span><span><b>${s.navn}</b><small>${s.txt}</small></span></button>`).join('');
 }
 $('skinBtn').addEventListener('click', () => apne('skinDialog'));
 $('skinListe').addEventListener('click', (e) => {

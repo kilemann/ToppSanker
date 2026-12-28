@@ -153,11 +153,9 @@ export function statistikk(turer, punkter) {
   const topper = besokt.filter((b) => b.p.kat === 't');
   const sum = (felt) => (lev.some((t) => t[felt] != null) ? lev.reduce((n, t) => n + (t[felt] || 0), 0) : null);
   const sisteAar = aar.length ? String(Math.max(...aar)) : '';
-  const ytterst = (felt, tegn) => besokt.reduce((a, b) => (!a || tegn * b.p[felt] > tegn * a.p[felt] ? b : a), null);
   return {
     km: sum('km'), stigning: sum('stigning'), sisteAar,
     maaneder: Array.from({ length: 12 }, (_, m) => lev.filter((t) => t.dato.startsWith(`${sisteAar}-${String(m + 1).padStart(2, '0')}`)).length),
-    ytterpunkter: besokt.length ? [['Nordligst', ytterst('lat', 1)], ['Sørligst', ytterst('lat', -1)], ['Østligst', ytterst('lon', 1)], ['Vestligst', ytterst('lon', -1)]] : [],
     turer: lev.length,
     topper: topper.length,
     utsikt: besokt.length - topper.length,
@@ -166,6 +164,13 @@ export function statistikk(turer, punkter) {
     aarliste,
     kommuner: [...kommuner].filter(([, k]) => k.besokt).sort((a, b) => b[1].besokt - a[1].besokt),
   };
+}
+
+/** Varde som vokser: tre steiner etter første tur, én til per ny tur, høyst seks. */
+export function vardeSvg(n) {
+  const bredder = [26, 22, 18, 14, 11, 7].slice(0, Math.max(3, Math.min(6, n + 2)));
+  const s = bredder.map((b, i) => `<rect x="${15 - b / 2}" y="${(28 - i * 5.1).toFixed(1)}" width="${b}" height="4.7" rx="2.2"/>`).join('');
+  return `<svg class="varde" viewBox="0 0 30 34" aria-hidden="true">${s}</svg>`;
 }
 
 export function tilBase64(tekst) {
