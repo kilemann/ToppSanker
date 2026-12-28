@@ -134,3 +134,8 @@ form.boks > label, .felt { display: flex; flex-direction: column; gap: 5px; font
 .forslag { background: var(--flate); border: 1px solid var(--strek); border-radius: 12px; padding: 14px 16px 8px; margin-bottom: 12px; }
 .forslag h3 { margin: 0; font-size: 1.15rem; overflow-wrap: anywhere; } .forslag p { margin: 3px 0 0; color: var(--dempet); }
 .forslag .rad { gap: 0 20px; } .rad > a.lenke { display: inline-flex; align-items: center; }
+
+.valgtboks { border: 4px solid #FFC400; border-radius: 50%; background: rgba(255,196,0,.22); box-shadow: 0 0 0 2px #14241F, inset 0 0 0 1.5px #14241F; display: grid; place-items: center; }
+.valgtboks .prikk { width: 14px; height: 14px; border-radius: 50%; background: #2C5148; border: 2px solid #fff; } .valgtboks .utsikt { background: #1F66B0; }
+.valgtnavn { font: 600 14px/1.2 Overpass, system-ui, sans-serif; background: #14241F; color: #fff; border: 0; border-radius: 7px; padding: 5px 9px; box-shadow: 0 2px 8px rgba(0,0,0,.35); }
+.valgtnavn.leaflet-tooltip-top::before { border-top-color: #14241F; }

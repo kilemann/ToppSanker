@@ -1,5 +1,9 @@
 # Endringslogg – ToppSanker
 
+## [1.2.1] – 2026-12-28
+- Valgt topp markeres med gul ring og navn på kartet, både når du trykker på den og når du åpner den fra forslag, søk eller lister.
+- Kartet flytter seg hvis den valgte toppen havner bak informasjonen nederst.
+
 ## [1.2.0] – 2026-12-27
 - Ny fane «Forslag»: velg område med GPS eller på kartet, og få forslag til topper og utsiktspunkter du ikke har logget. Radius 4 km som standard (2, 4, 8 eller 15 km).
 - Topper med sti i nærheten foreslås først. Stiene hentes fra OpenStreetMap når toppdataene bygges.

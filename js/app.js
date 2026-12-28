@@ -1,10 +1,10 @@
-import { VERSION } from './version.js?v=1.2.0';
+import { VERSION } from './version.js?v=1.2.1';
 import {
   esc, KAT, avstandTekst, hoydeTekst, navnFor, lesTopper, naermeste, sok, levende, nyId, iDag, datoTekst, avtrykk,
   kobleTurer, gyldigData, flett, statistikk, vardeSvg, foreslaa, retning,
-} from './logikk.js?v=1.2.0';
-import * as lager from './lager.js?v=1.2.0';
-import { synk, sjekkNokkel } from './github.js?v=1.2.0';
+} from './logikk.js?v=1.2.1';
+import * as lager from './lager.js?v=1.2.1';
+import { synk, sjekkNokkel } from './github.js?v=1.2.1';
 
 const $ = (id) => document.getElementById(id);
 // 1.0.0 er WMTS-versjonen hos Kartverket, ikke appens versjon
@@ -42,7 +42,7 @@ addEventListener('popstate', (e) => {
   while (stabel.length > dybde) {
     const { id, fokus } = stabel.pop();
     $(id).hidden = true;
-    if (id === 'ark') { valgt = null; }
+    if (id === 'ark') { valgt = null; merkValgt(); }
     if (id === 'turDialog') ryddBilder();
     if (id === 'plasser') plasserFerdig();
     fokus?.focus?.({ preventScroll: true });
@@ -61,6 +61,18 @@ try { const u = JSON.parse(localStorage.getItem('toppsanker.utsnitt')); if (u) k
 L.tileLayer(TOPO, { maxZoom: 18, maxNativeZoom: 18, attribution: '© <a href="https://www.kartverket.no/">Kartverket</a> · © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(kart);
 const lerret = L.canvas({ tolerance: 10, padding: 0.2 });
 const lag = L.layerGroup().addTo(kart);
+const valgtLag = L.layerGroup().addTo(kart);
+/** Gul ring og navn på den valgte toppen. Eget lag, så den vises også når filter eller utzooming skjuler punktet. */
+function merkValgt() {
+  valgtLag.clearLayers();
+  const p = valgt && perId.get(valgt);
+  if (!p) return;
+  const besokt = perTopp.has(p.id), d = besokt ? 54 : 38;
+  L.marker([p.lat, p.lon], {
+    icon: L.divIcon({ className: 'valgtboks', html: `<i class="${besokt ? '' : p.kat === 'u' ? 'prikk utsikt' : 'prikk'}"></i>`, iconSize: [d, d], iconAnchor: [d / 2, d / 2 + (besokt ? 14 : 0)] }),
+    interactive: false, keyboard: false, zIndexOffset: -1000,
+  }).bindTooltip(esc(navnFor(p)), { permanent: true, direction: 'top', offset: [0, besokt ? -42 : -20], className: 'valgtnavn' }).addTo(valgtLag);
+}
 
 function tegnKart() {
   lag.clearLayers();
@@ -191,6 +203,10 @@ function visTopp(id, flytt = false) {
     const z = Math.max(kart.getZoom(), 14), bredt = matchMedia('(min-width: 760px)').matches;
     const punkt = kart.project([p.lat, p.lon], z).add(bredt ? [0, 0] : [0, $('ark').offsetHeight / 2]);
     kart.setView(kart.unproject(punkt, z), z);
+  } else if (!matchMedia('(min-width: 760px)').matches) {
+    // Flytt kartet hvis arket eller søkefeltet dekker toppen
+    const y = kart.latLngToContainerPoint([p.lat, p.lon]).y, bunn = kart.getSize().y - $('ark').offsetHeight - 40;
+    if (y > bunn) kart.panBy([0, y - bunn]); else if (y < 130) kart.panBy([0, y - 130]);
   }
 }
 const kastHtml = (n) => (n ? `<span class="kast" role="img" aria-label="Terningkast ${n}">${n}</span>` : '');
@@ -198,6 +214,7 @@ const stiTekst = (p) => (p.sti == null ? '' : p.sti ? 'Sti i nærheten' : 'Ingen
 const veiHtml = (p) => `<a class="lenke" href="https://www.google.com/maps/dir/?api=1&amp;destination=${p.lat},${p.lon}" target="_blank" rel="noopener">Veibeskrivelse</a>`;
 let arkBilder = [];
 function tegnArk() {
+  merkValgt();
   const p = perId.get(valgt), turer = perTopp.get(valgt) || [];
   $('ark').innerHTML = `<div class="hode"><h2>${esc(navnFor(p))}</h2><button type="button" class="kryss" data-lukk aria-label="Lukk">✕</button></div>
     <p class="under">${esc([p.navn || p.egen ? KAT[p.kat] : '', hoydeTekst(p), p.kommune, stiTekst(p)].filter(Boolean).join(', '))}</p>
