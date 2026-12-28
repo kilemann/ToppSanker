@@ -1,5 +1,9 @@
 # Endringslogg – ToppSanker
 
+## [1.3.0] – 2026-12-28
+- Del en tur til Snapchat, Facebook og andre apper via mobilens delemeny. Appen lager et bilde med toppnavn, høyde, dato, terningkast og valgfri tekst.
+- Velg eget bilde eller tegnet fjellbakgrunn, og høyt (story) eller vanlig (innlegg) format. Bildet kan også lastes ned.
+
 ## [1.2.1] – 2026-12-28
 - Valgt topp markeres med gul ring og navn på kartet, både når du trykker på den og når du åpner den fra forslag, søk eller lister.
 - Kartet flytter seg hvis den valgte toppen havner bak informasjonen nederst.

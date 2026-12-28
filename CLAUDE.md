@@ -1,6 +1,6 @@
 # ToppSanker
 Logg over turer til topper og utsiktspunkter i Agder. PWA uten byggesteg.
-Filer: `index.html`, `css/app.css`, `js/logikk.js` (ren logikk, testes i Node), `js/lager.js` (localStorage/IndexedDB), `js/github.js` (synk), `js/app.js` (skjerm), `sw.js`, `data/topper.json` (bygges av Action), `data/turer.json` (skrives fra appen), `tools/build_topper.py`.
+Filer: `index.html`, `css/app.css`, `js/logikk.js` (ren logikk, testes i Node), `js/lager.js` (localStorage/IndexedDB), `js/github.js` (synk), `js/del.js` (delebildet), `js/app.js` (skjerm), `sw.js`, `data/topper.json` (bygges av Action), `data/turer.json` (skrives fra appen), `tools/build_topper.py`.
 Nettside: https://kilemann.github.io/ToppSanker/
 
 ## Regler for alt arbeid i dette repoet

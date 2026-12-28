@@ -1,8 +1,8 @@
 // ToppSanker service worker: appen, toppene og kart du har sett, virker uten dekning.
-const V = '1.2.1';
+const V = '1.3.0';
 const SKALL = `toppsanker-skall-${V}`, DATA = 'toppsanker-data', FLISER = 'toppsanker-fliser';
 const MAKS_FLISER = 2500;
-const FILER = ['./', `css/app.css?v=${V}`, ...['app', 'logikk', 'lager', 'github', 'version'].map((f) => `js/${f}.js?v=${V}`),
+const FILER = ['./', `css/app.css?v=${V}`, ...['app', 'logikk', 'lager', 'github', 'del', 'version'].map((f) => `js/${f}.js?v=${V}`),
   'vendor/leaflet.js', 'vendor/leaflet.css', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon.svg',
   ...[400, 600, 800].map((w) => `fonts/overpass-latin-${w}-normal.woff2`)];
 

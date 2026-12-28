@@ -139,3 +139,9 @@ form.boks > label, .felt { display: flex; flex-direction: column; gap: 5px; font
 .valgtboks .prikk { width: 14px; height: 14px; border-radius: 50%; background: #2C5148; border: 2px solid #fff; } .valgtboks .utsikt { background: #1F66B0; }
 .valgtnavn { font: 600 14px/1.2 Overpass, system-ui, sans-serif; background: #14241F; color: #fff; border: 0; border-radius: 7px; padding: 5px 9px; box-shadow: 0 2px 8px rgba(0,0,0,.35); }
 .valgtnavn.leaflet-tooltip-top::before { border-top-color: #14241F; }
+
+#delBilde { display: block; align-self: center; max-width: 100%; height: 35vh; border-radius: 10px; } #delBilde:not([src]) { visibility: hidden; }
+.velg button::after { content: none; } .velg button { width: 72px; height: 72px; border-radius: 10px; overflow: hidden; outline-offset: 2px; }
+.velg img { width: 72px; height: 72px; } .velg span { display: grid; place-items: center; width: 72px; height: 72px; background: #17433A; color: #fff; font-size: .8125rem; line-height: 1.2; }
+.velg [aria-pressed=true] { box-shadow: 0 0 0 2px var(--flate), 0 0 0 5px var(--lenke); } .velg { gap: 14px; padding: 5px; }
+.tur .rad { gap: 0 24px; }

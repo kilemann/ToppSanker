@@ -1,10 +1,11 @@
-import { VERSION } from './version.js?v=1.2.1';
+import { VERSION } from './version.js?v=1.3.0';
 import {
   esc, KAT, avstandTekst, hoydeTekst, navnFor, lesTopper, naermeste, sok, levende, nyId, iDag, datoTekst, avtrykk,
   kobleTurer, gyldigData, flett, statistikk, vardeSvg, foreslaa, retning,
-} from './logikk.js?v=1.2.1';
-import * as lager from './lager.js?v=1.2.1';
-import { synk, sjekkNokkel } from './github.js?v=1.2.1';
+} from './logikk.js?v=1.3.0';
+import * as lager from './lager.js?v=1.3.0';
+import { lagDelebilde } from './del.js?v=1.3.0';
+import { synk, sjekkNokkel } from './github.js?v=1.3.0';
 
 const $ = (id) => document.getElementById(id);
 // 1.0.0 er WMTS-versjonen hos Kartverket, ikke appens versjon
@@ -44,6 +45,7 @@ addEventListener('popstate', (e) => {
     $(id).hidden = true;
     if (id === 'ark') { valgt = null; merkValgt(); }
     if (id === 'turDialog') ryddBilder();
+    if (id === 'delDialog') ryddDeling();
     if (id === 'plasser') plasserFerdig();
     fokus?.focus?.({ preventScroll: true });
   }
@@ -224,7 +226,7 @@ function tegnArk() {
     ${turer.map((t) => `<div class="tur"><div class="turhode"><span>${datoTekst(t.dato)}</span>${kastHtml(t.terning)}</div>
       ${t.notat ? `<p>${esc(t.notat)}</p>` : ''}${t.med ? `<p class="liten">Med: ${esc(t.med)}</p>` : ''}
       <div class="bilder" data-bilder="${esc(t.id)}"></div>
-      <div class="rad"><button type="button" class="lenke" data-rediger="${esc(t.id)}">Rediger</button><button type="button" class="lenke fare" data-slett="${esc(t.id)}">Slett</button></div></div>`).join('')}`;
+      <div class="rad"><button type="button" class="lenke" data-del="${esc(t.id)}">Del</button><button type="button" class="lenke" data-rediger="${esc(t.id)}">Rediger</button><button type="button" class="lenke fare" data-slett="${esc(t.id)}">Slett</button></div></div>`).join('')}`;
   arkBilder.forEach((u) => URL.revokeObjectURL(u)); arkBilder = [];
   for (const el of $('ark').querySelectorAll('[data-bilder]')) {
     lager.bilderFor(el.dataset.bilder).then((l) => {
@@ -239,6 +241,7 @@ $('ark').addEventListener('click', async (e) => {
   const b = e.target.closest('button');
   if (!b) return;
   if ('logg' in b.dataset) apneTur(perId.get(valgt));
+  if (b.dataset.del) apneDeling(perId.get(valgt), data.turer.find((t) => t.id === b.dataset.del));
   if (b.dataset.rediger) apneTur(perId.get(valgt), data.turer.find((t) => t.id === b.dataset.rediger));
   if (b.dataset.slett && confirm('Slette denne turen? Bildene fra turen slettes også.')) {
     const id = b.dataset.slett;
@@ -319,6 +322,61 @@ $('turSkjema').addEventListener('submit', async (e) => {
   meld(bildeFeil ? 'Turen er lagret, men ikke alle bildene fikk plass.' : s.tur ? 'Turen er endret' : `${navnFor(s.topp)} er sanket!`);
   navigator.storage?.persist?.().catch(() => {});
 });
+
+/* ---------- Deling ---------- */
+let deling = null; // { topp, tur, kilder: [{ blob, url }], valgt: indeks eller -1 for tegnet fjell, fil, url, nr }
+function ryddDeling() { if (deling) { deling.kilder.forEach((k) => URL.revokeObjectURL(k.url)); if (deling.url) URL.revokeObjectURL(deling.url); } deling = null; $('delBilde').removeAttribute('src'); }
+async function apneDeling(topp, tur) {
+  const d = deling = { topp, tur, kilder: [], valgt: -1, fil: null, url: '', nr: 0 };
+  $('delTekst').value = (tur.notat || '').replace(/\s+/g, ' ').slice(0, 160); $('delFil').value = '';
+  $('delSend').disabled = $('delLast').disabled = true;
+  apne('delDialog'); $('delSkjema').scrollTop = 0;
+  const l = await lager.bilderFor(tur.id).catch(() => []);
+  if (deling !== d) return;
+  d.kilder = l.map((b) => ({ blob: b.blob, url: URL.createObjectURL(b.blob) }));
+  if (d.kilder.length) d.valgt = 0;
+  tegnDeling();
+}
+/** Lager bildet ferdig med en gang, fordi nettleseren krever at delemenyen åpnes rett etter trykket. */
+async function tegnDeling() {
+  const d = deling, nr = ++d.nr;
+  $('delSend').disabled = $('delLast').disabled = true;
+  $('delValg').innerHTML = [...d.kilder.map((k, i) => [i, `<img src="${k.url}" alt="">`]), [-1, '<span>Tegnet fjell</span>']]
+    .map(([i, h]) => `<button type="button" data-i="${i}" aria-pressed="${i === d.valgt}" aria-label="${i < 0 ? 'Tegnet fjell' : `Bilde ${i + 1}`}">${h}</button>`).join('');
+  try {
+    const blob = await lagDelebilde({
+      navn: d.topp.navn || naerNavn(d.topp), linje: [hoydeTekst(d.topp), d.topp.kommune].filter(Boolean).join(', '), dato: datoTekst(d.tur.dato),
+      terning: d.tur.terning, tekst: $('delTekst').value.trim(), bilde: d.kilder[d.valgt]?.blob, format: $('delFormat').value,
+    });
+    if (deling !== d || nr !== d.nr) return;
+    if (d.url) URL.revokeObjectURL(d.url);
+    d.fil = new File([blob], `toppsanker-${d.tur.dato}.jpg`, { type: 'image/jpeg' });
+    d.url = $('delBilde').src = URL.createObjectURL(blob);
+    $('delSend').hidden = !navigator.canShare?.({ files: [d.fil] });
+    $('delSend').disabled = $('delLast').disabled = false;
+  } catch { if (deling === d && nr === d.nr) meld('Kunne ikke lage bildet. Prøv en annen bakgrunn.', 6000); }
+}
+$('delValg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { deling.valgt = Number(b.dataset.i); tegnDeling(); } });
+$('delFormat').addEventListener('change', () => tegnDeling());
+let delTimer;
+$('delTekst').addEventListener('input', () => { $('delSend').disabled = $('delLast').disabled = true; clearTimeout(delTimer); delTimer = setTimeout(() => { if (deling) tegnDeling(); }, 350); });
+$('delFil').addEventListener('change', async (e) => {
+  const d = deling, f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  try {
+    const blob = await krymp(f);
+    if (deling !== d) return;
+    d.kilder.push({ blob, url: URL.createObjectURL(blob) }); d.valgt = d.kilder.length - 1; tegnDeling();
+  } catch { meld('Kunne ikke lese bildet ' + f.name); }
+});
+$('delSkjema').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!deling?.fil || $('delSend').disabled || $('delSend').hidden) return;
+  try { await navigator.share({ files: [deling.fil] }); } catch (err) {
+    if (err.name !== 'AbortError') meld('Fikk ikke åpnet delemenyen. Last ned bildet og del det derfra.', 6000);
+  }
+});
+$('delLast').addEventListener('click', () => { if (deling?.fil) Object.assign(document.createElement('a'), { href: deling.url, download: deling.fil.name }).click(); });
 
 /* ---------- Egne punkter ---------- */
 let nyPos = null;     // stedet skjemaet gjelder
