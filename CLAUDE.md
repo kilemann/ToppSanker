@@ -15,7 +15,7 @@ Nettside: https://kilemann.github.io/ToppSanker/
 ## Valg brukeren har tatt
 - Bare selve toppen logges, ikke ruta. Én bruker. Agder først.
 - Fem skins, de samme som i Himmelur: Mørk, Himmel, Lys, Solnedgang, Rainbow. Endres de i Himmelur, bør de endres her.
-- Kartet skal se ut som i v1.3.0 i alle skins: Kartverkets vanlige topo uten filter, runde prikker og rød varde. Brukeren likte ikke egne kart per skin (1.4.x).
+- Kartet skal se ut som i v1.3.0 i alle skins: Kartverkets vanlige topo uten filter, runde prikker (fra 1.7.0 med symbol: fjelltopp eller to øyne) og rød varde. Brukeren likte ikke egne kart per skin (1.4.x).
 - Turene lagres i dette repoet. Rør aldri `data/turer.json` for hånd uten at brukeren ber om det.
 - Repoet er åpent: turfølge og bilder skal ikke sendes dit (`tilOffentlig` i `js/logikk.js`).
 

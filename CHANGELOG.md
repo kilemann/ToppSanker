@@ -1,5 +1,9 @@
 # Endringslogg – ToppSanker
 
+## [1.7.0] – 2026-12-28
+- Min posisjon vises som en turgåer. Velg mann eller dame under paletten. Appen spør første gang du trykker på posisjonsknappen.
+- Små symboler i prikkene: fjelltopp for topper og to øyne for utsiktspunkter. De vises også i søk, forslag og på valgt punkt.
+
 ## [1.6.2] – 2026-12-28
 - Terningen er tegnet om: sett rett ovenfra, med myke kanter, blanke svarte øyne og skygge.
 

@@ -1,12 +1,12 @@
-import { VERSION } from './version.js?v=1.6.2';
+import { VERSION } from './version.js?v=1.7.0';
 import {
   esc, KAT, avstandTekst, hoydeTekst, navnFor, lesTopper, naermeste, sok, levende, nyId, iDag, datoTekst, avtrykk,
-  kobleTurer, gyldigData, flett, statistikk, vardeSvg, terningSvg, foreslaa, retning,
-} from './logikk.js?v=1.6.2';
-import * as lager from './lager.js?v=1.6.2';
-import { SKINS, finnSkin } from './skins.js?v=1.6.2';
-import { lagDelebilde } from './del.js?v=1.6.2';
-import { synk, sjekkNokkel } from './github.js?v=1.6.2';
+  kobleTurer, gyldigData, flett, statistikk, vardeSvg, terningSvg, SYMBOL, KATFARGE, symbolSvg, FIGURER, figurSvg, foreslaa, retning,
+} from './logikk.js?v=1.7.0';
+import * as lager from './lager.js?v=1.7.0';
+import { SKINS, finnSkin } from './skins.js?v=1.7.0';
+import { lagDelebilde } from './del.js?v=1.7.0';
+import { synk, sjekkNokkel } from './github.js?v=1.7.0';
 
 const $ = (id) => document.getElementById(id);
 // 1.0.0 er WMTS-versjonen hos Kartverket, ikke appens versjon
@@ -63,6 +63,21 @@ document.addEventListener('click', (e) => {
 const kart = L.map('kart', { zoomControl: false, minZoom: 7, maxZoom: 18 }).setView([58.25, 7.95], 10);
 try { const u = JSON.parse(localStorage.getItem('toppsanker.utsnitt')); if (u) kart.setView(u.slice(0, 2), u[2]); } catch { /* starter rundt Kristiansand */ }
 L.tileLayer(TOPO, { maxZoom: 18, maxNativeZoom: 18, attribution: '© <a href="https://www.kartverket.no/">Kartverket</a> · © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(kart);
+/** Rund prikk med symbol inni, tegnet på lerretet så tusenvis av punkter går fort. */
+const TEGN = Object.fromEntries(Object.entries(SYMBOL).map(([k, v]) => [k, { hvit: new Path2D(v.hvit), hull: new Path2D(v.hull) }]));
+const Symbolprikk = L.CircleMarker.extend({
+  _updatePath() {
+    const v = this._renderer;
+    v._updateCircle(this);
+    if (!v._drawing || this._empty()) return;
+    const { kat, tegn, fillColor } = this.options, c = v._ctx, f = this._radius / 11;
+    c.save(); c.globalAlpha = 1;
+    c.translate(this._point.x, this._point.y); c.scale(f, f); c.translate(-12, -12);
+    c.fillStyle = tegn; c.fill(TEGN[kat].hvit);
+    c.fillStyle = fillColor; c.fill(TEGN[kat].hull);
+    c.restore();
+  },
+});
 const lerret = L.canvas({ tolerance: 10, padding: 0.2 });
 const lag = L.layerGroup().addTo(kart);
 const valgtLag = L.layerGroup().addTo(kart);
@@ -73,7 +88,7 @@ function merkValgt() {
   if (!p) return;
   const besokt = perTopp.has(p.id), d = besokt ? 54 : 38;
   L.marker([p.lat, p.lon], {
-    icon: L.divIcon({ className: 'valgtboks', html: `<i class="${besokt ? '' : p.kat === 'u' ? 'prikk utsikt' : 'prikk'}"></i>`, iconSize: [d, d], iconAnchor: [d / 2, d / 2 + (besokt ? 14 : 0)] }),
+    icon: L.divIcon({ className: 'valgtboks', html: besokt ? '' : symbolSvg(p), iconSize: [d, d], iconAnchor: [d / 2, d / 2 + (besokt ? 14 : 0)] }),
     interactive: false, keyboard: false, zIndexOffset: -1000,
   }).bindTooltip(esc(navnFor(p)), { permanent: true, direction: 'top', offset: [0, besokt ? -42 : -20], className: 'valgtnavn' }).addTo(valgtLag);
 }
@@ -106,7 +121,8 @@ function tegnKart() {
     ubesokt = [...ruter.values(), ...egne]; skjult = alle - ubesokt.length;
   }
   for (const p of ubesokt) {
-    L.circleMarker([p.lat, p.lon], { renderer: lerret, radius: p.egen ? 7 : zoom < 11 ? 4.5 : 7, weight: p.egen ? 3.5 : 2, color: p.egen ? (p.kat === 'u' ? '#1F66B0' : '#2C5148') : '#fff', fillColor: p.egen ? '#fff' : p.kat === 'u' ? '#1F66B0' : '#2C5148', fillOpacity: 1 })
+    const f = KATFARGE[p.kat];
+    new Symbolprikk([p.lat, p.lon], { renderer: lerret, kat: p.kat, radius: zoom < 11 ? 8 : 10, weight: 2, color: p.egen ? f : '#fff', fillColor: p.egen ? '#fff' : f, tegn: p.egen ? f : '#fff', fillOpacity: 1 })
       .on('click', (e) => { L.DomEvent.stopPropagation(e); visTopp(p.id); }).addTo(lag);
   }
   $('hint').textContent = skjult ? 'Zoom inn for å se flere topper' : '';
@@ -222,7 +238,7 @@ let arkBilder = [];
 function tegnArk() {
   merkValgt();
   const p = perId.get(valgt), turer = perTopp.get(valgt) || [];
-  $('ark').innerHTML = `<div class="hode"><h2>${esc(navnFor(p))}</h2><button type="button" class="kryss" data-lukk aria-label="Lukk">✕</button></div>
+  $('ark').innerHTML = `<div class="hode"><h2>${symbolSvg(p)}${esc(navnFor(p))}</h2><button type="button" class="kryss" data-lukk aria-label="Lukk">✕</button></div>
     <p class="under">${esc([p.navn || p.egen ? KAT[p.kat] : '', hoydeTekst(p), p.kommune, stiTekst(p)].filter(Boolean).join(', '))}</p>
     <div class="rad"><button type="button" class="knapp" data-logg>${turer.length ? 'Logg ny tur' : 'Logg tur'}</button>${veiHtml(p)}</div>
     ${p.egen ? `<div class="rad egenrad"><button type="button" class="lenke" data-endrepunkt>Rediger punkt</button><button type="button" class="lenke" data-flyttpunkt>Flytt</button>${turer.length ? '' : '<button type="button" class="lenke fare" data-slettpunkt>Slett punkt</button>'}</div>` : ''}
@@ -450,7 +466,10 @@ $('punktSkjema').addEventListener('submit', async (e) => {
 });
 
 /* ---------- GPS ---------- */
-let posMerke, posRing;
+let posMerke, posRing, posPrikk;
+let figur = '';                    // tom til brukeren har valgt
+try { const f = localStorage.getItem('toppsanker.figur'); if (Object.hasOwn(FIGURER, f)) figur = f; } catch { /* mann vises */ }
+const figurIkon = () => L.divIcon({ className: 'figurboks', html: figurSvg(figur || 'mann'), iconSize: [48, 62], iconAnchor: [24, 60] });
 function finnPosisjon() {
   return new Promise((ok, feil) => {
     if (!navigator.geolocation) { feil(new Error('Denne enheten har ikke posisjon.')); return; }
@@ -459,9 +478,10 @@ function finnPosisjon() {
         const pos = { lat: p.coords.latitude, lon: p.coords.longitude, m: p.coords.accuracy }, ll = [pos.lat, pos.lon];
         if (!posMerke) {
           posRing = L.circle(ll, { radius: pos.m, weight: 1, color: '#1F66B0', fillOpacity: 0.12, interactive: false }).addTo(kart);
-          posMerke = L.circleMarker(ll, { radius: 8, weight: 3, color: '#fff', fillColor: '#1F7AE0', fillOpacity: 1, interactive: false }).addTo(kart);
+          posPrikk = L.circleMarker(ll, { radius: 5, weight: 2, color: '#fff', fillColor: '#1F7AE0', fillOpacity: 1, interactive: false }).addTo(kart);
+          posMerke = L.marker(ll, { icon: figurIkon(), interactive: false, keyboard: false, zIndexOffset: 1000 }).addTo(kart);
         }
-        posRing.setLatLng(ll).setRadius(pos.m); posMerke.setLatLng(ll);
+        posRing.setLatLng(ll).setRadius(pos.m); posPrikk.setLatLng(ll); posMerke.setLatLng(ll);
         ok(pos);
       },
       (e) => feil(new Error(e.code === 1 ? 'Appen har ikke lov til å bruke posisjonen. Slå den på i nettleserens innstillinger for siden.' : 'Fikk ikke tak i posisjonen. Prøv igjen under åpen himmel.')),
@@ -470,7 +490,7 @@ function finnPosisjon() {
   });
 }
 $('posBtn').addEventListener('click', async () => {
-  try { const p = await finnPosisjon(); kart.setView([p.lat, p.lon], Math.max(kart.getZoom(), 14)); } catch (e) { meld(e.message, 6000); }
+  try { const p = await finnPosisjon(); kart.setView([p.lat, p.lon], Math.max(kart.getZoom(), 14)); if (!figur && !stabel.length) { visFigurer(); apne('skinDialog'); } } catch (e) { meld(e.message, 6000); }
 });
 let sistePos = null;
 $('toppBtn').addEventListener('click', async () => {
@@ -482,7 +502,7 @@ $('toppBtn').addEventListener('click', async () => {
     kart.setView([pos.lat, pos.lon], Math.max(kart.getZoom(), 14));
     $('gpsInnhold').innerHTML = `<div class="hode"><h2>${naer.length ? 'Hvilken topp er du på?' : 'Ingen kjente topper i nærheten'}</h2><button type="button" class="kryss" data-lukk aria-label="Lukk">✕</button></div>
       <p class="under">Posisjonen er nøyaktig på ${avstandTekst(Math.max(5, pos.m))}.</p>
-      <div>${naer.map(({ p, m }) => `<button type="button" class="valg" data-id="${esc(p.id)}">${perTopp.has(p.id) ? vardeSvg(perTopp.get(p.id).length) : ''}<span><b>${esc(navnFor(p))}</b><small>${esc([p.navn ? KAT[p.kat] : '', hoydeTekst(p)].filter(Boolean).join(', '))}</small></span><em>${avstandTekst(m)}</em></button>`).join('')}</div>
+      <div>${naer.map(({ p, m }) => `<button type="button" class="valg" data-id="${esc(p.id)}">${perTopp.has(p.id) ? vardeSvg(perTopp.get(p.id).length) : symbolSvg(p)}<span><b>${esc(navnFor(p))}</b><small>${esc([p.navn ? KAT[p.kat] : '', hoydeTekst(p)].filter(Boolean).join(', '))}</small></span><em>${avstandTekst(m)}</em></button>`).join('')}</div>
       <p><button type="button" class="knapp lett" data-ny>Lag nytt punkt her</button></p>`;
     apne('gpsDialog');
   } catch (e) { meld(e.message, 6000); }
@@ -519,7 +539,7 @@ function tegnForslag() {
       <label>Innenfor<select id="fRadius">${valg([[2000, '2 km'], [4000, '4 km'], [8000, '8 km'], [15000, '15 km']], radius)}</select></label>
       <label>Type<select id="fKat">${valg([['', 'Alle'], ['t', 'Topper'], ['u', 'Utsiktspunkter']], kat)}</select></label></div>
     ${!pos ? '' : !punkter.length ? '<p>Laster topper …</p>' : `<p class="liten">${alle.length ? `${alle.length} ${alle.length === 1 ? 'forslag' : 'mulige turer'}` : 'Ingen turer igjen'} innen ${radius / 1000} km ${gps ? 'fra der du var' : 'fra stedet du valgte'}${sted ? ` i ${esc(sted)}` : ''}, i luftlinje.</p>`}
-    ${vis.map(({ p, m }) => `<div class="forslag"><h3>${esc(p.navn || naerNavn(p))}</h3><p>${esc([p.navn ? KAT[p.kat] : '', hoydeTekst(p), stiTekst(p)].filter(Boolean).join(', '))}</p><p>${avstandTekst(m)} mot ${retning(pos, p)}</p>
+    ${vis.map(({ p, m }) => `<div class="forslag"><h3>${symbolSvg(p)}${esc(p.navn || naerNavn(p))}</h3><p>${esc([p.navn ? KAT[p.kat] : '', hoydeTekst(p), stiTekst(p)].filter(Boolean).join(', '))}</p><p>${avstandTekst(m)} mot ${retning(pos, p)}</p>
       <div class="rad"><button type="button" class="lenke" data-id="${esc(p.id)}">Vis på kartet</button>${veiHtml(p)}</div></div>`).join('')}
     ${alle.length > VISES ? '<button type="button" class="knapp lett" data-andre>Vis andre forslag</button>' : ''}
     ${pos && punkter.length && !alle.length ? '<p>Prøv en større avstand, en annen type eller et annet område.</p>' : ''}`;
@@ -548,7 +568,7 @@ $('faneForslag').addEventListener('click', async (e) => {
 function visSok() {
   const q = $('sok').value.trim(), treff = sok(punkter, q);
   $('sokListe').hidden = q.length < 2;
-  $('sokListe').innerHTML = treff.map((p) => `<button type="button" class="valg" data-id="${esc(p.id)}">${perTopp.has(p.id) ? vardeSvg(perTopp.get(p.id).length) : ''}<span><b>${esc(navnFor(p))}</b><small>${esc([p.kommune, hoydeTekst(p)].filter(Boolean).join(', '))}</small></span></button>`).join('')
+  $('sokListe').innerHTML = treff.map((p) => `<button type="button" class="valg" data-id="${esc(p.id)}">${perTopp.has(p.id) ? vardeSvg(perTopp.get(p.id).length) : symbolSvg(p)}<span><b>${esc(navnFor(p))}</b><small>${esc([p.kommune, hoydeTekst(p)].filter(Boolean).join(', '))}</small></span></button>`).join('')
     || `<p class="liten">Ingen treff.</p><button type="button" class="valg" data-nytt><span><b>Legg inn «${esc(q)}» på kartet</b></span></button>`;
 }
 $('sok').addEventListener('input', visSok);
@@ -643,7 +663,18 @@ function visSkin() {
   document.querySelector('meta[name=theme-color]').content = skin.tema;
   $('skinListe').innerHTML = SKINS.map((s) => `<button type="button" data-skin-id="${s.id}" aria-pressed="${s === skin}"><span class="prove" style="background:${s.bak}"><i style="background:${s.sol}"></i><i style="background:${s.mane}"></i></span><span><b>${s.navn}</b><small>${s.txt}</small></span></button>`).join('');
 }
-$('skinBtn').addEventListener('click', () => apne('skinDialog'));
+function visFigurer() {
+  $('figurListe').innerHTML = Object.entries(FIGURER).map(([id, navn]) => `<button type="button" data-figur="${id}" aria-pressed="${id === figur}">${figurSvg(id)}<b>${navn}</b></button>`).join('');
+}
+$('figurListe').addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  figur = b.dataset.figur;
+  try { localStorage.setItem('toppsanker.figur', figur); } catch { /* gjelder til siden lukkes */ }
+  posMerke?.setIcon(figurIkon());
+  visFigurer(); $('figurListe').querySelector('[aria-pressed=true]').focus();
+});
+$('skinBtn').addEventListener('click', () => { visFigurer(); apne('skinDialog'); });
 $('skinListe').addEventListener('click', (e) => {
   const b = e.target.closest('button');
   if (!b) return;

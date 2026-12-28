@@ -129,7 +129,7 @@ form.boks > label, .felt { display: flex; flex-direction: column; gap: 5px; font
 .forslag .rad { gap: 0 20px; } .rad > a.lenke { display: inline-flex; align-items: center; }
 
 .valgtboks { border: 4px solid #FFC400; border-radius: 50%; background: rgba(255,196,0,.22); box-shadow: 0 0 0 2px #14241F, inset 0 0 0 1.5px #14241F; display: grid; place-items: center; }
-.valgtboks .prikk { width: 14px; height: 14px; border-radius: 50%; background: #2C5148; border: 2px solid #fff; } .valgtboks .utsikt { background: #1F66B0; }
+.valgtboks .symbol { width: 26px; height: 26px; }
 .valgtnavn { font: 600 14px/1.2 Overpass, system-ui, sans-serif; background: #14241F; color: #fff; border: 0; border-radius: 7px; padding: 5px 9px; box-shadow: 0 2px 8px rgba(0,0,0,.35); }
 .valgtnavn.leaflet-tooltip-top::before { border-top-color: #14241F; }
 
@@ -141,3 +141,8 @@ form.boks > label, .felt { display: flex; flex-direction: column; gap: 5px; font
 .skinbtn svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; }
 .ai-row .ai-btn + .ai-btn { margin-left: 4px; }
 .to { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .to label { display: flex; flex-direction: column; gap: 5px; font-weight: 600; font-size: .9375rem; min-width: 0; }
+.symbol { flex: none; width: 28px; height: 28px; } :is(h2, h3) > .symbol { width: 1.15em; height: 1.15em; margin-right: .4em; vertical-align: -.22em; }
+.figurboks { background: none; border: 0; } .figur { display: block; width: 48px; height: 62px; filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff) drop-shadow(0 1px 2px rgba(0,0,0,.5)); }
+.figurer { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.figurer button { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 10px; border: 1px solid var(--strek); border-radius: var(--r); background: none; }
+.figurer button[aria-pressed=true] { background: var(--mane-svak); border-color: var(--mane); box-shadow: inset 0 0 0 1px var(--mane); }

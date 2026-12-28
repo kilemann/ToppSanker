@@ -173,6 +173,37 @@ export function vardeSvg(n) {
   return `<svg class="varde" viewBox="0 0 30 34" aria-hidden="true">${s}</svg>`;
 }
 
+/** Symbolene i prikkene, i en rute på 24 x 24. hvit: det lyse på farget prikk, hull: pupillene. */
+export const SYMBOL = {
+  t: { hvit: 'M4 17.2L9.9 7.2q.6-.9 1.2 0l2.7 4.5 1.3-1.9q.6-.8 1.2 0L20 17.2z', hull: '' },
+  u: { hvit: 'M4.2 12a3.5 4.5 0 1 0 7 0a3.5 4.5 0 1 0-7 0zM12.8 12a3.5 4.5 0 1 0 7 0a3.5 4.5 0 1 0-7 0z', hull: 'M7 12.6a1.75 2.1 0 1 0 3.5 0a1.75 2.1 0 1 0-3.5 0zM13.5 12.6a1.75 2.1 0 1 0 3.5 0a1.75 2.1 0 1 0-3.5 0z' },
+};
+export const KATFARGE = { t: '#2C5148', u: '#1F66B0' };
+/** Prikken med symbol, til lister og valgt punkt. Egne punkter er hvite med farget kant, som på kartet. */
+export function symbolSvg(p) {
+  const f = KATFARGE[p.kat], [bunn, tegn] = p.egen ? ['#fff', f] : [f, '#fff'], { hvit, hull } = SYMBOL[p.kat];
+  return `<svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="${bunn}" stroke="${p.egen ? f : '#fff'}" stroke-width="1.6"/><path fill="${tegn}" d="${hvit}"/><path fill="${bunn}" d="${hull}"/></svg>`;
+}
+
+/** Turgåeren som viser egen posisjon. Føttene står i (24, 60) i en rute på 48 x 62. */
+export const FIGURER = { mann: 'Mann', dame: 'Dame' };
+export function figurSvg(hvem) {
+  const dame = hvem === 'dame', jakke = dame ? '#E8730C' : '#1F7AE0', skygge = dame ? '#B95505' : '#155BAA', har = dame ? '#6B3A1C' : '#3B2A1E', lue = dame ? '#0F7C78' : '#C9301C';
+  const kropp = `<path d="M37.5 27L42 59" fill="none" stroke="#5B4630" stroke-width="2" stroke-linecap="round"/>
+    <rect x="9.5" y="21" width="11" height="17" rx="4.5" fill="#4B5A2A"/><rect x="8.5" y="29" width="5" height="7" rx="2" fill="#38451D"/>
+    ${dame ? `<path d="M17 9C11 11 9.5 18 12.5 24C15 23 17 20 18 16z" fill="${har}"/>` : ''}
+    <path d="M18 38h12l1 19h-5.5L24 44l-2.5 13H16z" fill="#3A4256"/>
+    <path d="M14 55.5h8V60h-9.5q-.5-3 1.5-4.5zM25.5 55.5h6q3.5 1 3.5 4.5h-9.5z" fill="#4A2E1A"/>
+    <path d="M${dame ? '17.5 21.5h13l2 18.5h-17' : '16.5 21.5h15l.5 18.5h-16'}z" fill="${jakke}"/><path d="M24 22v18" stroke="${skygge}" stroke-width="1.4"/>
+    <path d="M29.5 23.5L33 31l5-1.5" fill="none" stroke="${jakke}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="38.5" cy="29.3" r="2.5" fill="#F2C39B"/>
+    <path d="M18.5 22v9" stroke="#4B5A2A" stroke-width="2.6"/>
+    <circle cx="24.5" cy="13" r="7.5" fill="#F2C39B"/>
+    ${dame ? `<path d="M17.2 12h3.3q-.3 4-2 7-2-3-1.3-7z" fill="${har}"/>` : `<path d="M17.5 14q1 7 7 7.2 6-.2 7-7.2-2.5 2.5-3.5 2.3h-7q-1 .2-3.5-2.3z" fill="${har}"/>`}
+    <path d="M16.5 11.5Q16.5 3 24.5 3t8 8.5z" fill="${lue}"/><rect x="15.8" y="9.5" width="17.4" height="3.4" rx="1.7" fill="#fff"/><circle cx="24.5" cy="3" r="2.2" fill="#fff"/>
+    <circle cx="25" cy="14.8" r=".95" fill="#1C2230"/><circle cx="29" cy="14.8" r=".95" fill="#1C2230"/>`;
+  return `<svg class="figur" viewBox="0 0 48 62" aria-hidden="true">${kropp}</svg>`;
+}
+
 /** Øynene på terningen som [kolonne, rad] i et rutenett fra 0 til 2. */
 export const OYNE = {
   1: [[1, 1]], 2: [[0, 0], [2, 2]], 3: [[0, 0], [1, 1], [2, 2]], 4: [[0, 0], [2, 0], [0, 2], [2, 2]],
