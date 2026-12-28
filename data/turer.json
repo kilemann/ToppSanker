@@ -1,6 +1,26 @@
 {
  "versjon": 1,
- "turer": [],
+ "turer": [
+  {
+   "id": "tmy7nyz3ow22s0",
+   "topp": {
+    "id": "on3439796670",
+    "navn": "Gråmannen",
+    "kat": "t",
+    "lat": 58.15963,
+    "lon": 7.91113,
+    "moh": 207,
+    "ca": false,
+    "kommune": "Kristiansand"
+   },
+   "dato": "2026-12-24",
+   "terning": 6,
+   "km": 4,
+   "stigning": 200,
+   "notat": "Julaften",
+   "endret": 1798485735732
+  }
+ ],
  "punkter": [
   {
    "id": "emy5n6qutbbegl",
