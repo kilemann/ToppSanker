@@ -9,8 +9,8 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="vendor/leaflet.css">
-  <link rel="stylesheet" href="css/app.css?v=1.6.0">
-  <link rel="stylesheet" href="css/skins.css?v=1.6.0">
+  <link rel="stylesheet" href="css/app.css?v=1.6.1">
+  <link rel="stylesheet" href="css/skins.css?v=1.6.1">
   <script>/* Setter skin før siden tegnes, så den ikke blinker */
     (function () { var s; try { s = localStorage.getItem('toppsanker.skin'); } catch (e) {} if (!/^(dark|himmel|light|solnedgang|rainbow)$/.test(s)) s = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; document.documentElement.dataset.skin = s; })();</script>
 </head>
@@ -64,6 +64,7 @@
 
   <div class="dialog" id="gpsDialog" role="dialog" aria-modal="true" aria-label="Velg topp" hidden><div class="boks" id="gpsInnhold"></div></div>
 
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="dieglans" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".65"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".16"/></linearGradient></defs></svg>
   <div class="dialog" id="turDialog" role="dialog" aria-modal="true" aria-labelledby="turTittel" hidden>
     <form class="boks" id="turSkjema">
       <div class="hode"><h2 id="turTittel">Logg tur</h2><button type="button" class="kryss" data-lukk aria-label="Lukk">✕</button></div>
@@ -153,6 +154,7 @@
       <p>Toppene kommer fra <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (© bidragsyterne, ODbL) og Kartverkets stedsnavn. Der kilden mangler høyde, er den hentet fra Kartverkets høydedata og merket «ca.». Kart © Kartverket. <span id="dataInfo"></span></p>
       <h3>Versjoner</h3>
       <div class="ai-vlog">
+        <b>v1.6.1</b><span>Terningen er tegnet i 3D.</span>
         <b>v1.6.0</b><span>Terningkast vises som en terning.</span>
         <b>v1.5.0</b><span>De samme skinnene som i Himmelur. Kartet er tilbake til slik det var i 1.3.0.</span>
         <b>v1.4.1</b><span>Bedre kartfarger i Arctic Peak, Summit Dark og Adventure Atlas.</span>
@@ -171,6 +173,6 @@
   <div class="melding" id="melding" role="status" hidden></div>
 
   <script src="vendor/leaflet.js"></script>
-  <script type="module" src="js/app.js?v=1.6.0"></script>
+  <script type="module" src="js/app.js?v=1.6.1"></script>
 </body>
 </html>

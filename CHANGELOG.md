@@ -1,5 +1,8 @@
 # Endringslogg – ToppSanker
 
+## [1.6.1] – 2026-12-28
+- Terningen er tegnet i 3D, med topp- og sideflate, lys og skygge.
+
 ## [1.6.0] – 2026-12-28
 - Terningkast vises som en terning med øyne i turskjemaet, på turene, i turlista og på delebildet.
 

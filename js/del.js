@@ -1,5 +1,5 @@
 // Lager bildet som deles fra en tur. Alt tegnes på mobilen, ingenting sendes noe sted herfra.
-import { OYNE } from './logikk.js?v=1.6.0';
+import { OYNE, TERNING } from './logikk.js?v=1.6.1';
 
 export const FORMAT = { story: [1080, 1920], innlegg: [1080, 1350] };
 
@@ -70,10 +70,19 @@ export async function lagDelebilde({ navn, linje, dato, terning, tekst, bilde, f
   let y = start;
   for (const [v, px, lh, t] of rader) { y += lh; font(v, px); c.fillText(t, kant, y); }
   if (terning) {
-    const d = 104, x = b - kant - d, ty = start - d - 24;
-    c.beginPath(); c.roundRect(x, ty, d, d, 22); c.fill();
-    c.fillStyle = '#17433A'; 
-    for (const [kol, rad] of OYNE[terning]) { c.beginPath(); c.arc(x + d * (0.26 + kol * 0.24), ty + d * (0.26 + rad * 0.24), 10, 0, 2 * Math.PI); c.fill(); }
+    const d = 130, f = d / 36, [x, y0, br, r] = TERNING.front;
+    c.save(); c.translate(b - kant - d, start - d - 20); c.scale(f, f);
+    c.shadowColor = 'rgba(0,0,0,.45)'; c.shadowBlur = 16; c.shadowOffsetY = 6;
+    c.fillStyle = '#AFAFB0'; c.fill(new Path2D(TERNING.kropp));
+    c.shadowColor = 'transparent';
+    c.fillStyle = '#DCDCDA'; c.fill(new Path2D(TERNING.topp));
+    const glans = c.createLinearGradient(x, y0, x + br, y0 + br);
+    glans.addColorStop(0, '#fff'); glans.addColorStop(0.5, '#FBFAF6'); glans.addColorStop(1, '#D5D4D1');
+    c.fillStyle = glans; c.beginPath(); c.roundRect(x, y0, br, br, r); c.fill();
+    for (const [a, o] of OYNE[terning].map(TERNING.oye)) {
+      for (const [farge, dx, dy] of [['rgba(255,255,255,.8)', 0.5, 0.6], ['#1C2230', 0, 0]]) { c.fillStyle = farge; c.beginPath(); c.arc(a + dx, o + dy, 2.7, 0, 2 * Math.PI); c.fill(); }
+    }
+    c.restore();
   }
   c.fillStyle = '#fff'; font(600, 32); c.fillText('ToppSanker', kant, h - (format === 'story' ? 220 : 54));
   return new Promise((ok, feil) => lerret.toBlob((x) => (x ? ok(x) : feil(new Error('bilde'))), 'image/jpeg', 0.9));

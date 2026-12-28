@@ -178,8 +178,18 @@ export const OYNE = {
   1: [[1, 1]], 2: [[0, 0], [2, 2]], 3: [[0, 0], [1, 1], [2, 2]], 4: [[0, 0], [2, 0], [0, 2], [2, 2]],
   5: [[0, 0], [2, 0], [1, 1], [0, 2], [2, 2]], 6: [[0, 0], [2, 0], [0, 1], [2, 1], [0, 2], [2, 2]],
 };
+/** Terningen i 3D, i en rute på 36 x 36: hele kroppen (siden), toppflata, og fronten som [x, y, bredde, hjørne]. */
+export const TERNING = {
+  kropp: 'M2 14V29A5 5 0 0 0 7 34H22A5 5 0 0 0 25.54 32.54L32.54 25.54A5 5 0 0 0 34 22V7A5 5 0 0 0 29 2H14A5 5 0 0 0 10.46 3.46L3.46 10.46A5 5 0 0 0 2 14Z',
+  topp: 'M3.46 10.46L10.46 3.46A5 5 0 0 1 14 2H29A5 5 0 0 1 32.54 3.46L25.54 10.46A5 5 0 0 0 22 9H7A5 5 0 0 0 3.46 10.46Z',
+  front: [2, 9, 25, 5],
+  oye: ([kol, rad]) => [7.7 + kol * 6.8, 14.7 + rad * 6.8],
+};
+/** Bare fronten har øyne, så kastet ikke kan leses feil. */
 export function terningSvg(n) {
-  return `<svg class="die" viewBox="0 0 32 32" aria-hidden="true"><rect x="1.5" y="1.5" width="29" height="29" rx="7"/>${OYNE[n].map(([x, y]) => `<circle cx="${8.5 + x * 7.5}" cy="${8.5 + y * 7.5}" r="2.9"/>`).join('')}</svg>`;
+  const [x, y, b, r] = TERNING.front, rute = `x="${x}" y="${y}" width="${b}" height="${b}" rx="${r}"`;
+  const oyne = OYNE[n].map(TERNING.oye);
+  return `<svg class="die" viewBox="0 0 36 36" aria-hidden="true"><path class="side" d="${TERNING.kropp}"/><path class="oppe" d="${TERNING.topp}"/><rect class="front" ${rute}/><rect fill="url(#dieglans)" ${rute}/>${oyne.map(([a, c]) => `<circle class="kantlys" cx="${a + 0.5}" cy="${c + 0.6}" r="2.7"/><circle class="oye" cx="${a}" cy="${c}" r="2.7"/>`).join('')}</svg>`;
 }
 
 export function tilBase64(tekst) {
