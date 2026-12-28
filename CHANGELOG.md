@@ -1,5 +1,8 @@
 # Endringslogg – ToppSanker
 
+## [1.6.0] – 2026-12-28
+- Terningkast vises som en terning med øyne i turskjemaet, på turene, i turlista og på delebildet.
+
 ## [1.5.0] – 2026-12-28
 - Nye skins, de samme som i Himmelur: Mørk, Himmel, Lys, Solnedgang og Rainbow. De erstatter skinnene fra 1.4.
 - Kart og markører er tilbake til slik de var i 1.3.0, og er like i alle skins.

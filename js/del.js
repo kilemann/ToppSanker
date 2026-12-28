@@ -1,4 +1,6 @@
 // Lager bildet som deles fra en tur. Alt tegnes på mobilen, ingenting sendes noe sted herfra.
+import { OYNE } from './logikk.js?v=1.6.0';
+
 export const FORMAT = { story: [1080, 1920], innlegg: [1080, 1350] };
 
 function linjer(c, tekst, bredde, maks) {
@@ -70,7 +72,8 @@ export async function lagDelebilde({ navn, linje, dato, terning, tekst, bilde, f
   if (terning) {
     const d = 104, x = b - kant - d, ty = start - d - 24;
     c.beginPath(); c.roundRect(x, ty, d, d, 22); c.fill();
-    c.fillStyle = '#17433A'; font(800, 70); c.textAlign = 'center'; c.fillText(String(terning), x + d / 2, ty + 77); c.textAlign = 'left';
+    c.fillStyle = '#17433A'; 
+    for (const [kol, rad] of OYNE[terning]) { c.beginPath(); c.arc(x + d * (0.26 + kol * 0.24), ty + d * (0.26 + rad * 0.24), 10, 0, 2 * Math.PI); c.fill(); }
   }
   c.fillStyle = '#fff'; font(600, 32); c.fillText('ToppSanker', kant, h - (format === 'story' ? 220 : 54));
   return new Promise((ok, feil) => lerret.toBlob((x) => (x ? ok(x) : feil(new Error('bilde'))), 'image/jpeg', 0.9));

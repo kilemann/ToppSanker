@@ -1,12 +1,12 @@
-import { VERSION } from './version.js?v=1.5.0';
+import { VERSION } from './version.js?v=1.6.0';
 import {
   esc, KAT, avstandTekst, hoydeTekst, navnFor, lesTopper, naermeste, sok, levende, nyId, iDag, datoTekst, avtrykk,
-  kobleTurer, gyldigData, flett, statistikk, vardeSvg, foreslaa, retning,
-} from './logikk.js?v=1.5.0';
-import * as lager from './lager.js?v=1.5.0';
-import { SKINS, finnSkin } from './skins.js?v=1.5.0';
-import { lagDelebilde } from './del.js?v=1.5.0';
-import { synk, sjekkNokkel } from './github.js?v=1.5.0';
+  kobleTurer, gyldigData, flett, statistikk, vardeSvg, terningSvg, foreslaa, retning,
+} from './logikk.js?v=1.6.0';
+import * as lager from './lager.js?v=1.6.0';
+import { SKINS, finnSkin } from './skins.js?v=1.6.0';
+import { lagDelebilde } from './del.js?v=1.6.0';
+import { synk, sjekkNokkel } from './github.js?v=1.6.0';
 
 const $ = (id) => document.getElementById(id);
 // 1.0.0 er WMTS-versjonen hos Kartverket, ikke appens versjon
@@ -213,7 +213,7 @@ function visTopp(id, flytt = false) {
     if (y > bunn) kart.panBy([0, y - bunn]); else if (y < 130) kart.panBy([0, y - 130]);
   }
 }
-const kastHtml = (n) => (n ? `<span class="kast" role="img" aria-label="Terningkast ${n}">${n}</span>` : '');
+const kastHtml = (n) => (n ? `<span class="kast" role="img" aria-label="Terningkast ${n}">${terningSvg(n)}</span>` : '');
 const stiTekst = (p) => (p.sti == null ? '' : p.sti ? 'Sti i nærheten' : 'Ingen kjent sti');
 const veiHtml = (p) => `<a class="lenke" href="https://www.google.com/maps/dir/?api=1&amp;destination=${p.lat},${p.lon}" target="_blank" rel="noopener">Veibeskrivelse</a>`;
 const nb = (x, d = 0) => x.toLocaleString('nb-NO', { maximumFractionDigits: d });
@@ -262,7 +262,7 @@ $('ark').addEventListener('click', async (e) => {
 });
 
 /* ---------- Turskjema ---------- */
-$('tTerning').innerHTML = [1, 2, 3, 4, 5, 6].map((n) => `<label><input type="radio" name="terning" value="${n}" aria-label="${n}"><span>${n}</span></label>`).join('');
+$('tTerning').innerHTML = [1, 2, 3, 4, 5, 6].map((n) => `<label><input type="radio" name="terning" value="${n}" aria-label="${n}"><span>${terningSvg(n)}</span></label>`).join('');
 let skjema = null; // { topp, tur, nye: [{ blob, url }], gamle: [{ id, blob, url }], fjernet: [id] }
 function ryddBilder() { if (skjema) for (const b of [...skjema.nye, ...skjema.gamle]) URL.revokeObjectURL(b.url); skjema = null; }
 // Trykk på det valgte terningkastet en gang til for å fjerne det

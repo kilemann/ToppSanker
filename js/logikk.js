@@ -173,6 +173,15 @@ export function vardeSvg(n) {
   return `<svg class="varde" viewBox="0 0 30 34" aria-hidden="true">${s}</svg>`;
 }
 
+/** Øynene på terningen som [kolonne, rad] i et rutenett fra 0 til 2. */
+export const OYNE = {
+  1: [[1, 1]], 2: [[0, 0], [2, 2]], 3: [[0, 0], [1, 1], [2, 2]], 4: [[0, 0], [2, 0], [0, 2], [2, 2]],
+  5: [[0, 0], [2, 0], [1, 1], [0, 2], [2, 2]], 6: [[0, 0], [2, 0], [0, 1], [2, 1], [0, 2], [2, 2]],
+};
+export function terningSvg(n) {
+  return `<svg class="die" viewBox="0 0 32 32" aria-hidden="true"><rect x="1.5" y="1.5" width="29" height="29" rx="7"/>${OYNE[n].map(([x, y]) => `<circle cx="${8.5 + x * 7.5}" cy="${8.5 + y * 7.5}" r="2.9"/>`).join('')}</svg>`;
+}
+
 export function tilBase64(tekst) {
   let s = '';
   for (const b of new TextEncoder().encode(tekst)) s += String.fromCharCode(b);
