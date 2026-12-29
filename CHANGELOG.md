@@ -1,5 +1,8 @@
 # Endringslogg – ToppSanker
 
+## [1.7.1] – 2026-12-29
+- Nytt symbol for utsiktspunkt: to store øyne som ser opp.
+
 ## [1.7.0] – 2026-12-28
 - Min posisjon vises som en turgåer. Velg mann eller dame under paletten. Appen spør første gang du trykker på posisjonsknappen.
 - Små symboler i prikkene: fjelltopp for topper og to øyne for utsiktspunkter. De vises også i søk, forslag og på valgt punkt.

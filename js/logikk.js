@@ -176,7 +176,7 @@ export function vardeSvg(n) {
 /** Symbolene i prikkene, i en rute på 24 x 24. hvit: det lyse på farget prikk, hull: pupillene. */
 export const SYMBOL = {
   t: { hvit: 'M4 17.2L9.9 7.2q.6-.9 1.2 0l2.7 4.5 1.3-1.9q.6-.8 1.2 0L20 17.2z', hull: '' },
-  u: { hvit: 'M4.2 12a3.5 4.5 0 1 0 7 0a3.5 4.5 0 1 0-7 0zM12.8 12a3.5 4.5 0 1 0 7 0a3.5 4.5 0 1 0-7 0z', hull: 'M7 12.6a1.75 2.1 0 1 0 3.5 0a1.75 2.1 0 1 0-3.5 0zM13.5 12.6a1.75 2.1 0 1 0 3.5 0a1.75 2.1 0 1 0-3.5 0z' },
+  u: { hvit: 'M3.4 12a4.3 5.6 0 1 0 8.6 0a4.3 5.6 0 1 0-8.6 0zM12 12a4.3 5.6 0 1 0 8.6 0a4.3 5.6 0 1 0-8.6 0z', hull: 'M6.3 9.8a2.3 2.3 0 1 0 4.6 0a2.3 2.3 0 1 0-4.6 0zM14.9 9.8a2.3 2.3 0 1 0 4.6 0a2.3 2.3 0 1 0-4.6 0z' },
 };
 export const KATFARGE = { t: '#2C5148', u: '#1F66B0' };
 /** Prikken med symbol, til lister og valgt punkt. Egne punkter er hvite med farget kant, som på kartet. */
