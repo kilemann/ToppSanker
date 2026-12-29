@@ -173,16 +173,29 @@ export function vardeSvg(n) {
   return `<svg class="varde" viewBox="0 0 30 34" aria-hidden="true">${s}</svg>`;
 }
 
-/** Symbolene i prikkene, i en rute på 24 x 24. hvit: det lyse på farget prikk, hull: pupillene. */
+/** Symbolene i prikkene, i en rute på 24 x 24. hvit: lys flate, hull: prikkens farge oppå, strek: lyse streker. Den første er standard. */
 export const SYMBOL = {
-  t: { hvit: 'M4 17.2L9.9 7.2q.6-.9 1.2 0l2.7 4.5 1.3-1.9q.6-.8 1.2 0L20 17.2z', hull: '' },
-  u: { hvit: 'M3.4 12a4.3 5.6 0 1 0 8.6 0a4.3 5.6 0 1 0-8.6 0zM12 12a4.3 5.6 0 1 0 8.6 0a4.3 5.6 0 1 0-8.6 0z', hull: 'M6.3 9.8a2.3 2.3 0 1 0 4.6 0a2.3 2.3 0 1 0-4.6 0zM14.9 9.8a2.3 2.3 0 1 0 4.6 0a2.3 2.3 0 1 0-4.6 0z' },
+  t: [
+    { id: 'fjell', navn: 'To fjell', hvit: 'M4 17.2L9.9 7.2q.6-.9 1.2 0l2.7 4.5 1.3-1.9q.6-.8 1.2 0L20 17.2z', hull: '', strek: '' },
+    { id: 'sno', navn: 'Snøtopp', hvit: 'M3.8 17.6L11.2 5.6q.8-1.1 1.6 0L20.2 17.6z', hull: 'M8.7 11.4L6 15.8h12l-2.7-4.4-1.7 1.6L12 11.3l-1.6 1.7z', strek: '' },
+    { id: 'flagg', navn: 'Flagg på toppen', hvit: 'M3.6 18.2L10.7 10.9q.5-.5 1 0L18.8 18.2zM11.2 3.8l7 2.7-7 2.7z', hull: '', strek: 'M11.2 4.2V11.5' },
+    { id: 'sol', navn: 'Fjell og sol', hvit: 'M3.6 17.8L9.2 9.3q.6-.8 1.2 0l3.3 5 1.5-2q.6-.7 1.2 0l4 5.5zM13.8 7.6a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0z', hull: '', strek: '' },
+    { id: 'trekant', navn: 'Trekant', hvit: 'M12 4.6L20 17.8H4z', hull: 'M10.1 13.6a1.9 1.9 0 1 0 3.8 0a1.9 1.9 0 1 0 -3.8 0z', strek: '' },
+  ],
+  u: [
+    { id: 'opp', navn: 'Store øyne som ser opp', hvit: 'M3.4 12a4.3 5.6 0 1 0 8.6 0a4.3 5.6 0 1 0 -8.6 0zM12 12a4.3 5.6 0 1 0 8.6 0a4.3 5.6 0 1 0 -8.6 0z', hull: 'M6.3 9.8a2.3 2.3 0 1 0 4.6 0a2.3 2.3 0 1 0 -4.6 0zM14.9 9.8a2.3 2.3 0 1 0 4.6 0a2.3 2.3 0 1 0 -4.6 0z', strek: '' },
+    { id: 'ett', navn: 'Ett øye', hvit: 'M2.8 12Q12 2.8 21.2 12Q12 21.2 2.8 12z', hull: 'M8.1 12a3.9 3.9 0 1 0 7.8 0a3.9 3.9 0 1 0 -7.8 0z', strek: '' },
+    { id: 'rolig', navn: 'To rolige øyne', hvit: 'M2.4 12Q6.8 4.4 11.2 12Q6.8 19 2.4 12zM12.8 12Q17.2 4.4 21.6 12Q17.2 19 12.8 12z', hull: 'M4.6 11.9a2.2 2.2 0 1 0 4.4 0a2.2 2.2 0 1 0 -4.4 0zM15 11.9a2.2 2.2 0 1 0 4.4 0a2.2 2.2 0 1 0 -4.4 0z', strek: '' },
+    { id: 'vipper', navn: 'Øye med vipper', hvit: 'M3.2 13.8Q12 5.6 20.8 13.8Q12 21.4 3.2 13.8z', hull: 'M8.8 13.6a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0 -6.4 0z', strek: 'M6 8.9L4.7 6.9M12 7.2V4.3M18 8.9l1.3-2' },
+    { id: 'kikkert', navn: 'Kikkert', hvit: 'M6.96 7.04q0-1.09 1.09-1.09h1.6q1.09 0 1.09 1.09V9.14h2.52V7.04q0-1.09 1.09-1.09h1.6q1.09 0 1.09 1.09l1.93 6.05a3.36 3.36 0 1 1-6.13 1.93h-1.68a3.36 3.36 0 1 1-6.13-1.93z', hull: 'M6.12 14.69a1.76 1.76 0 1 0 3.52 0a1.76 1.76 0 1 0 -3.52 0zM14.36 14.69a1.76 1.76 0 1 0 3.52 0a1.76 1.76 0 1 0 -3.52 0z', strek: '' },
+  ],
 };
+export const finnSymbol = (kat, id) => SYMBOL[kat].find((s) => s.id === id) || SYMBOL[kat][0];
 export const KATFARGE = { t: '#2C5148', u: '#1F66B0' };
 /** Prikken med symbol, til lister og valgt punkt. Egne punkter er hvite med farget kant, som på kartet. */
-export function symbolSvg(p) {
-  const f = KATFARGE[p.kat], [bunn, tegn] = p.egen ? ['#fff', f] : [f, '#fff'], { hvit, hull } = SYMBOL[p.kat];
-  return `<svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="${bunn}" stroke="${p.egen ? f : '#fff'}" stroke-width="1.6"/><path fill="${tegn}" d="${hvit}"/><path fill="${bunn}" d="${hull}"/></svg>`;
+export function symbolSvg(p, id) {
+  const f = KATFARGE[p.kat], [bunn, tegn] = p.egen ? ['#fff', f] : [f, '#fff'], { hvit, hull, strek } = finnSymbol(p.kat, id);
+  return `<svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="${bunn}" stroke="${p.egen ? f : '#fff'}" stroke-width="1.6"/><path fill="${tegn}" d="${hvit}"/><path fill="${bunn}" d="${hull}"/><path fill="none" stroke="${tegn}" stroke-width="1.7" stroke-linecap="round" d="${strek}"/></svg>`;
 }
 
 /** Turgåeren som viser egen posisjon. Føttene står i (24, 60) i en rute på 48 x 62. */

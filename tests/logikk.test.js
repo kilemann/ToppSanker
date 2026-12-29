@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { avstand, naermeste, sok, kobleTurer, flett, tilOffentlig, gyldigData, statistikk, tilBase64, fraBase64, foreslaa, retning } from '../js/logikk.js';
+import { avstand, naermeste, sok, kobleTurer, flett, tilOffentlig, gyldigData, statistikk, tilBase64, fraBase64, foreslaa, retning, SYMBOL, finnSymbol } from '../js/logikk.js';
 import { synk } from '../js/github.js';
 
 const P = [
@@ -87,4 +87,8 @@ test('lengde og stigning summeres, og er tomme når ingenting er fylt inn', () =
   const a = statistikk([tur('1', P[0], '2026-01-01', { km: 4.5, stigning: 200 }), tur('2', P[1], '2026-03-01')], P);
   assert.deepEqual([a.km, a.stigning, a.maaneder[0], a.maaneder[2]], [4.5, 200, 1, 1]);
   assert.equal(statistikk([tur('1', P[0], '2026-01-01')], P).km, null);
+});
+
+test('fem symboler per type, og ukjent valg gir standard', () => {
+  for (const k of ['t', 'u']) { assert.equal(new Set(SYMBOL[k].map((s) => s.id)).size, 5); assert.equal(finnSymbol(k, 'finnes ikke'), SYMBOL[k][0]); }
 });

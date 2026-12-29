@@ -1,5 +1,9 @@
 # Endringslogg – ToppSanker
 
+## [1.8.0] – 2026-12-29
+- Velg mellom fem symboler for topper og fem for utsiktspunkter, under paletten. Valget huskes på enheten.
+- GPS-krysset dreier og sender ut en ring mens appen leter etter posisjonen.
+
 ## [1.7.1] – 2026-12-29
 - Nytt symbol for utsiktspunkt: to store øyne som ser opp.
 

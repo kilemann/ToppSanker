@@ -146,3 +146,15 @@ form.boks > label, .felt { display: flex; flex-direction: column; gap: 5px; font
 .figurer { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .figurer button { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 10px; border: 1px solid var(--strek); border-radius: var(--r); background: none; }
 .figurer button[aria-pressed=true] { background: var(--mane-svak); border-color: var(--mane); box-shadow: inset 0 0 0 1px var(--mane); }
+.symbolvalg { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.symbolvalg button { display: grid; place-items: center; min-height: 58px; padding: 6px; border: 1px solid var(--strek); border-radius: var(--r); background: none; } .symbolvalg .symbol { width: 40px; height: 40px; }
+.symbolvalg button[aria-pressed=true] { background: var(--mane-svak); border-color: var(--mane); box-shadow: inset 0 0 0 1px var(--mane); }
+
+/* GPS-krysset mens posisjonen søkes */
+.leter { color: var(--sol); border-color: var(--sol); }
+.leter svg { animation: sikt 2.4s ease-in-out infinite; }
+.leter::before, .leter::after { content: ''; position: absolute; inset: -1px; border: 2px solid var(--sol); border-radius: 50%; animation: puls 1.8s ease-out infinite; pointer-events: none; } .leter::after { animation-delay: .9s; opacity: 0; }
+@keyframes sikt { 0% { transform: rotate(0) scale(1); } 50% { transform: rotate(180deg) scale(.78); } 100% { transform: rotate(360deg) scale(1); } }
+@keyframes puls { from { transform: scale(1); opacity: .9; } to { transform: scale(1.75); opacity: 0; } }
+@keyframes blink { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .leter svg { animation: blink 1.6s ease-in-out infinite; } .leter::before, .leter::after { animation: none; content: none; } }

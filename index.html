@@ -9,8 +9,8 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="vendor/leaflet.css">
-  <link rel="stylesheet" href="css/app.css?v=1.7.1">
-  <link rel="stylesheet" href="css/skins.css?v=1.7.1">
+  <link rel="stylesheet" href="css/app.css?v=1.8.0">
+  <link rel="stylesheet" href="css/skins.css?v=1.8.0">
   <script>/* Setter skin før siden tegnes, så den ikke blinker */
     (function () { var s; try { s = localStorage.getItem('toppsanker.skin'); } catch (e) {} if (!/^(dark|himmel|light|solnedgang|rainbow)$/.test(s)) s = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; document.documentElement.dataset.skin = s; })();</script>
 </head>
@@ -19,7 +19,7 @@
     <div class="ai-row">
       <h1 class="brand">Topp<em>Sanker</em><span class="ai-ver" id="versionTop"></span></h1>
       <button type="button" class="ai-btn" id="aiBtn" aria-label="Om appen og hjelp" aria-haspopup="dialog">i</button>
-      <button type="button" class="ai-btn skinbtn" id="skinBtn" aria-label="Skin og figur" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.7 0 2-1.2 1.4-2.3-.7-1.3.1-2.7 1.6-2.700H18a3 3 0 0 0 3-3c0-5.5-4-10-9-10z"/><path d="M7.5 12h.01M9.5 7.800h.01M14.5 7.800h.01" stroke-width="3" stroke-linecap="round"/></svg></button>
+      <button type="button" class="ai-btn skinbtn" id="skinBtn" aria-label="Utseende: figur, symboler og skin" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.7 0 2-1.2 1.4-2.3-.7-1.3.1-2.7 1.6-2.700H18a3 3 0 0 0 3-3c0-5.5-4-10-9-10z"/><path d="M7.5 12h.01M9.5 7.800h.01M14.5 7.800h.01" stroke-width="3" stroke-linecap="round"/></svg></button>
     </div>
     <button type="button" class="synk" id="synkBtn" aria-haspopup="dialog">Lagring</button>
   </header>
@@ -105,7 +105,7 @@
   </div>
 
   <div class="dialog" id="skinDialog" role="dialog" aria-modal="true" aria-labelledby="skinTittel" hidden>
-    <div class="boks"><div class="hode"><h2 id="skinTittel">Utseende</h2><button type="button" class="kryss" data-lukk aria-label="Lukk">✕</button></div><h3>Meg på kartet</h3><div class="figurer" id="figurListe"></div><h3>Skin</h3><div class="skinliste" id="skinListe"></div></div>
+    <div class="boks"><div class="hode"><h2 id="skinTittel">Utseende</h2><button type="button" class="kryss" data-lukk aria-label="Lukk">✕</button></div><h3>Meg på kartet</h3><div class="figurer" id="figurListe"></div><h3>Symbol for topper</h3><div class="symbolvalg" id="symbolT"></div><h3>Symbol for utsiktspunkter</h3><div class="symbolvalg" id="symbolU"></div><h3>Skin</h3><div class="skinliste" id="skinListe"></div></div>
   </div>
 
   <div class="dialog" id="lagringDialog" role="dialog" aria-modal="true" aria-labelledby="lagringTittel" hidden>
@@ -144,7 +144,7 @@
         <li><b>Forslag:</b> velg et område, så foreslår appen topper du ikke har logget. Avstanden er luftlinje fra stedet du valgte, så turen blir lengre å gå. Topper med sti innen 100 m kommer først. Sti er hentet fra OpenStreetMap og kan mangle eller være feil, så sjekk kartet før du går.</li>
         <li><b>Del:</b> trykk på en topp du har logget og velg «Del» på turen. Du ser bildet før det deles, og turfølge blir ikke med.</li>
         <li><b>Skins:</b> trykk på paletten øverst for å velge mellom fem utseender. De er de samme som i Himmelur. Kartet er likt i alle.</li>
-        <li><b>Symboler:</b> grønn prikk med fjell er en topp, blå prikk med to øyne er et utsiktspunkt.</li>
+        <li><b>Symboler:</b> grønn prikk er en topp, blå prikk er et utsiktspunkt. Velg mellom fem symboler for hver under paletten.</li>
         <li><b>Meg på kartet:</b> turgåeren står der du er, og ringen viser hvor nøyaktig posisjonen er. Bytt mellom mann og dame under paletten.</li>
         <li><b>Varden:</b> toppene du har vært på får en varde. Den vokser når du kommer tilbake, opptil fjerde tur.</li>
       </ul>
@@ -156,6 +156,7 @@
       <p>Toppene kommer fra <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (© bidragsyterne, ODbL) og Kartverkets stedsnavn. Der kilden mangler høyde, er den hentet fra Kartverkets høydedata og merket «ca.». Kart © Kartverket. <span id="dataInfo"></span></p>
       <h3>Versjoner</h3>
       <div class="ai-vlog">
+        <b>v1.8.0</b><span>Velg symbol for topper og utsiktspunkter. GPS-krysset beveger seg mens det leter.</span>
         <b>v1.7.1</b><span>Nye øyne på utsiktspunktene.</span>
         <b>v1.7.0</b><span>Turgåer viser hvor du er, og symboler for topp og utsiktspunkt.</span>
         <b>v1.6.2</b><span>Ny terning, sett rett ovenfra med myke kanter.</span>
@@ -178,6 +179,6 @@
   <div class="melding" id="melding" role="status" hidden></div>
 
   <script src="vendor/leaflet.js"></script>
-  <script type="module" src="js/app.js?v=1.7.1"></script>
+  <script type="module" src="js/app.js?v=1.8.0"></script>
 </body>
 </html>
