@@ -9,8 +9,8 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="vendor/leaflet.css">
-  <link rel="stylesheet" href="css/app.css?v=1.8.0">
-  <link rel="stylesheet" href="css/skins.css?v=1.8.0">
+  <link rel="stylesheet" href="css/app.css?v=1.9.0">
+  <link rel="stylesheet" href="css/skins.css?v=1.9.0">
   <script>/* Setter skin før siden tegnes, så den ikke blinker */
     (function () { var s; try { s = localStorage.getItem('toppsanker.skin'); } catch (e) {} if (!/^(dark|himmel|light|solnedgang|rainbow)$/.test(s)) s = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; document.documentElement.dataset.skin = s; })();</script>
 </head>
@@ -30,7 +30,7 @@
       <div class="sokrad">
         <input type="search" id="sok" placeholder="Søk etter topp" aria-label="Søk etter topp eller utsiktspunkt" autocomplete="off">
         <select id="filter" aria-label="Vis på kartet">
-          <option value="alle">Alle</option><option value="besokt">Besøkt</option><option value="ikke">Ikke besøkt</option><option value="u">Utsikt</option>
+          <option value="alle">Alle</option><option value="besokt">Besøkt</option><option value="ikke">Ikke besøkt</option><option value="u">Utsikt</option><option value="vil">Vil gå</option><option value="liste" hidden disabled>Liste</option>
         </select>
       </div>
       <div class="sokliste" id="sokListe" hidden></div>
@@ -49,6 +49,7 @@
       </div>
     </section>
     <section class="fane rull" id="faneForslag" aria-label="Forslag til tur" hidden></section>
+    <section class="fane rull" id="faneLister" aria-label="Lister" hidden></section>
     <section class="fane rull" id="faneTurer" aria-label="Turer" hidden></section>
     <section class="fane rull" id="faneTall" aria-label="Statistikk" hidden></section>
   </main>
@@ -56,6 +57,7 @@
   <nav class="faner" aria-label="Hovedmeny">
     <button type="button" data-fane="Kart" aria-current="page"><svg viewBox="0 0 24 24"><path d="M3 6l6-2.5 6 2.5 6-2.5v15L15 21l-6-2.5L3 21zM9 3.5v15M15 6v15"/></svg>Kart</button>
     <button type="button" data-fane="Forslag"><svg viewBox="0 0 24 24"><path d="M2.5 20L9 9l4 6 2.5-3.5L21.5 20zM9 9V3.5l4.5 1.7L9 7"/></svg>Forslag</button>
+    <button type="button" data-fane="Lister"><svg viewBox="0 0 24 24"><path d="M3 6l1.7 1.7L8 4.4M3 13l1.7 1.7L8 11.4M3 20l1.7 1.7L8 18.4M12 6h9M12 13h9M12 20h9"/></svg>Lister</button>
     <button type="button" data-fane="Turer"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>Turer</button>
     <button type="button" data-fane="Tall"><svg viewBox="0 0 24 24"><path d="M4 21V11M10 21V4M16 21v-7M22 21H2"/></svg>Statistikk</button>
   </nav>
@@ -104,6 +106,16 @@
     </form>
   </div>
 
+  <div class="dialog" id="listeDialog" role="dialog" aria-modal="true" aria-labelledby="listeTittel" hidden><div class="boks" id="listeInnhold"></div></div>
+  <div class="dialog" id="velgDialog" role="dialog" aria-modal="true" aria-labelledby="velgTittel" hidden><div class="boks" id="velgInnhold"></div></div>
+  <div class="dialog" id="navnDialog" role="dialog" aria-modal="true" aria-labelledby="navnTittel" hidden>
+    <form class="boks" id="navnSkjema">
+      <div class="hode"><h2 id="navnTittel">Ny liste</h2><button type="button" class="kryss" data-lukk aria-label="Lukk">✕</button></div>
+      <label>Navn på lista<input id="navnInput" maxlength="60" required autocomplete="off"></label>
+      <button type="submit" class="knapp">Lagre liste</button>
+    </form>
+  </div>
+
   <div class="dialog" id="skinDialog" role="dialog" aria-modal="true" aria-labelledby="skinTittel" hidden>
     <div class="boks"><div class="hode"><h2 id="skinTittel">Utseende</h2><button type="button" class="kryss" data-lukk aria-label="Lukk">✕</button></div><h3>Meg på kartet</h3><div class="figurer" id="figurListe"></div><h3>Symbol for topper</h3><div class="symbolvalg" id="symbolT"></div><h3>Symbol for utsiktspunkter</h3><div class="symbolvalg" id="symbolU"></div><h3>Skin</h3><div class="skinliste" id="skinListe"></div></div>
   </div>
@@ -142,6 +154,8 @@
         <li><b>Gamle turer:</b> trykk på en topp i kartet, eller søk den opp, og velg «Logg tur». Sett datoen selv.</li>
         <li><b>Mangler toppen?</b> Trykk pluss-knappen på kartet, dra kartet til krysset står på toppen og gi den navn. Du kan også holde fingeren på kartet. Egne punkter er hvite med farget kant.</li>
         <li><b>Forslag:</b> velg et område, så foreslår appen topper du ikke har logget. Avstanden er luftlinje fra stedet du valgte, så turen blir lengre å gå. Topper med sti innen 100 m kommer først. Sti er hentet fra OpenStreetMap og kan mangle eller være feil, så sjekk kartet før du går.</li>
+        <li><b>Vil gå:</b> trykk på en topp og velg «Vil gå». Den får en lilla stjerne på kartet og kommer først i Forslag. Når du logger turen, tas den bort fra lista.</li>
+        <li><b>Lister:</b> se hvor mange du har gått av de høyeste toppene i hver kommune og de ti høyeste i kommunen du velger. Du kan også lage egne lister. «Vis på kartet» viser bare toppene på lista, og filteret ved søkefeltet tar deg tilbake til alle.</li>
         <li><b>Del:</b> trykk på en topp du har logget og velg «Del» på turen. Du ser bildet før det deles, og turfølge blir ikke med.</li>
         <li><b>Skins:</b> trykk på paletten øverst for å velge mellom fem utseender. De er de samme som i Himmelur. Kartet er likt i alle.</li>
         <li><b>Symboler:</b> grønn prikk er en topp, blå prikk er et utsiktspunkt. Velg mellom fem symboler for hver under paletten.</li>
@@ -151,11 +165,12 @@
       <h3>Uten dekning</h3>
       <p>Appen og alle toppene ligger på mobilen etter første besøk. Kartet virker der du har sett på det før, så zoom inn på området hjemme. Turer lagres på mobilen og sendes til GitHub når du får nett.</p>
       <h3>Hva som lagres hvor</h3>
-      <p>Topp, dato, terningkast, lengde, stigning, notat og egne punkter lagres i <a href="https://github.com/kilemann/ToppSanker/blob/main/data/turer.json" target="_blank" rel="noopener">data/turer.json</a>. Repoet er åpent, så alle kan lese fila, og slettede turer finnes fortsatt i historikken. Turfølge og bilder forlater ikke mobilen, bortsett fra i kopien du laster ned selv.</p>
+      <p>Topp, dato, terningkast, lengde, stigning, notat, egne punkter, lister og Vil gå lagres i <a href="https://github.com/kilemann/ToppSanker/blob/main/data/turer.json" target="_blank" rel="noopener">data/turer.json</a>. Repoet er åpent, så alle kan lese fila, og slettede turer finnes fortsatt i historikken. Turfølge og bilder forlater ikke mobilen, bortsett fra i kopien du laster ned selv.</p>
       <h3>Om toppene</h3>
-      <p>Toppene kommer fra <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (© bidragsyterne, ODbL) og Kartverkets stedsnavn. Der kilden mangler høyde, er den hentet fra Kartverkets høydedata og merket «ca.». Kart © Kartverket. <span id="dataInfo"></span></p>
+      <p>Toppene kommer fra <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (© bidragsyterne, ODbL) og Kartverkets stedsnavn. Der kilden mangler høyde, er den hentet fra Kartverkets høydedata og merket «ca.». Høyeste topp i hver kommune er fra <a href="https://www.kartverket.no/til-lands/fakta-om-norge/hoyeste-fjelltopp-i-kommunen" target="_blank" rel="noopener">Kartverkets liste</a>. Kart © Kartverket. <span id="dataInfo"></span></p>
       <h3>Versjoner</h3>
       <div class="ai-vlog">
+        <b>v1.9.0</b><span>Samlelister med fremgang, egne lister og Vil gå-liste.</span>
         <b>v1.8.0</b><span>Velg symbol for topper og utsiktspunkter. GPS-krysset beveger seg mens det leter.</span>
         <b>v1.7.1</b><span>Nye øyne på utsiktspunktene.</span>
         <b>v1.7.0</b><span>Turgåer viser hvor du er, og symboler for topp og utsiktspunkt.</span>
@@ -179,6 +194,6 @@
   <div class="melding" id="melding" role="status" hidden></div>
 
   <script src="vendor/leaflet.js"></script>
-  <script type="module" src="js/app.js?v=1.8.0"></script>
+  <script type="module" src="js/app.js?v=1.9.0"></script>
 </body>
 </html>

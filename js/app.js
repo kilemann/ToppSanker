@@ -1,12 +1,14 @@
-import { VERSION } from './version.js?v=1.8.0';
+import { VERSION } from './version.js?v=1.9.0';
 import {
   esc, KAT, avstandTekst, hoydeTekst, navnFor, lesTopper, naermeste, sok, levende, nyId, iDag, datoTekst, avtrykk,
   kobleTurer, gyldigData, flett, statistikk, vardeSvg, terningSvg, SYMBOL, KATFARGE, finnSymbol, symbolSvg, FIGURER, figurSvg, foreslaa, retning,
-} from './logikk.js?v=1.8.0';
-import * as lager from './lager.js?v=1.8.0';
-import { SKINS, finnSkin } from './skins.js?v=1.8.0';
-import { lagDelebilde } from './del.js?v=1.8.0';
-import { synk, sjekkNokkel } from './github.js?v=1.8.0';
+  VIL, kobleLister, leggTil, slettIder, STJERNE, VILFARGE, stjerneSvg,
+} from './logikk.js?v=1.9.0';
+import * as lager from './lager.js?v=1.9.0';
+import { KOMMUNETOPPER, medKommunetopper, hoyesteI } from './lister.js?v=1.9.0';
+import { SKINS, finnSkin } from './skins.js?v=1.9.0';
+import { lagDelebilde } from './del.js?v=1.9.0';
+import { synk, sjekkNokkel } from './github.js?v=1.9.0';
 
 const $ = (id) => document.getElementById(id);
 // 1.0.0 er WMTS-versjonen hos Kartverket, ikke appens versjon
@@ -17,7 +19,7 @@ $('versionTop').textContent = 'v' + VERSION;
 let data = lager.lesData();
 let grunnlag = [];                 // topper fra data/topper.json
 let punkter = [];                  // grunnlag + egne punkter + punkter som bare finnes i turene
-let perId = new Map(), perTopp = new Map();
+let perId = new Map(), perTopp = new Map(), paaListe = new Map(), kommunerader = [];
 let valgt = null, visFane = 'Kart';
 
 /* ---------- Meldinger og vinduer (tilbakeknappen lukker det øverste) ---------- */
@@ -66,10 +68,12 @@ L.tileLayer(TOPO, { maxZoom: 18, maxNativeZoom: 18, attribution: '© <a href="ht
 /** Rund prikk med symbol inni, tegnet på lerretet så tusenvis av punkter går fort. */
 let symbolvalg = { t: '', u: '' };
 try { symbolvalg = { ...symbolvalg, ...JSON.parse(localStorage.getItem('toppsanker.symbol') || '{}') }; } catch { /* standard */ }
-const symbol = (p) => symbolSvg(p, symbolvalg[p.kat]);
+const vilGaa = (id) => !!paaListe.get(VIL)?.has(id);
+const symbol = (p) => (vilGaa(p.id) ? stjerneSvg() : symbolSvg(p, symbolvalg[p.kat]));
 let tegn2d;
 function lagTegn() {
   tegn2d = Object.fromEntries(['t', 'u'].map((k) => { const s = finnSymbol(k, symbolvalg[k]); return [k, { hvit: new Path2D(s.hvit), hull: new Path2D(s.hull), strek: new Path2D(s.strek) }]; }));
+  tegn2d[VIL] = { hvit: new Path2D(STJERNE), hull: new Path2D(), strek: new Path2D() };
 }
 lagTegn();
 const Symbolprikk = L.CircleMarker.extend({
@@ -105,22 +109,24 @@ function tegnKart() {
   lag.clearLayers();
   const filter = $('filter').value, omraade = kart.getBounds().pad(0.1), zoom = kart.getZoom();
   let ubesokt = [], skjult = 0;
+  const bare = filter === 'vil' ? new Set(paaListe.get(VIL)?.keys()) : filter === 'liste' ? new Set(finnListe(kartliste)?.ider) : null;
   for (const p of punkter) {
     const turer = perTopp.get(p.id);
     if (filter === 'u' && p.kat !== 'u') continue;
+    if (bare && !bare.has(p.id)) continue;
     if (!omraade.contains([p.lat, p.lon])) continue;
     if (turer) {
       if (filter === 'ikke') continue;
       L.marker([p.lat, p.lon], {
-        icon: L.divIcon({ className: 'vardeboks', html: vardeSvg(turer.length), iconSize: [30, 34], iconAnchor: [15, 32] }),
+        icon: L.divIcon({ className: 'vardeboks', html: vardeSvg(turer.length) + (vilGaa(p.id) ? stjerneSvg() : ''), iconSize: [30, 34], iconAnchor: [15, 32] }),
         title: `${navnFor(p)}, ${turer.length} ${turer.length === 1 ? 'tur' : 'turer'}`, alt: navnFor(p),
       }).on('click', () => visTopp(p.id)).addTo(lag);
     } else if (filter !== 'besokt') ubesokt.push(p);
   }
   // Utzoomet vises bare den høyeste toppen i hver rute på 44 x 44 piksler, så kartet kan leses overalt
-  if (zoom < 12) {
-    const alle = ubesokt.length, egne = ubesokt.filter((p) => p.egen);
-    ubesokt = ubesokt.filter((p) => !p.egen);
+  if (zoom < 12 && !bare) {
+    const fast = (p) => p.egen || vilGaa(p.id), alle = ubesokt.length, egne = ubesokt.filter(fast);
+    ubesokt = ubesokt.filter((p) => !fast(p));
     const ruter = new Map();
     for (const p of ubesokt) {
       const xy = kart.project([p.lat, p.lon], zoom), k = `${Math.floor(xy.x / 44)},${Math.floor(xy.y / 44)}`;
@@ -128,8 +134,13 @@ function tegnKart() {
     }
     ubesokt = [...ruter.values(), ...egne]; skjult = alle - ubesokt.length;
   }
-  for (const p of ubesokt) {
-    const f = KATFARGE[p.kat];
+  for (const p of ubesokt.sort((a, b) => vilGaa(a.id) - vilGaa(b.id))) {
+    const vil = vilGaa(p.id), f = KATFARGE[p.kat];
+    if (vil) {
+      new Symbolprikk([p.lat, p.lon], { renderer: lerret, kat: VIL, radius: zoom < 11 ? 10 : 12, weight: 2, color: '#fff', fillColor: VILFARGE, tegn: '#fff', fillOpacity: 1 })
+        .on('click', (e) => { L.DomEvent.stopPropagation(e); visTopp(p.id); }).addTo(lag);
+      continue;
+    }
     new Symbolprikk([p.lat, p.lon], { renderer: lerret, kat: p.kat, radius: zoom < 11 ? 8 : 10, weight: 2, color: p.egen ? f : '#fff', fillColor: p.egen ? '#fff' : f, tegn: p.egen ? f : '#fff', fillOpacity: 1 })
       .on('click', (e) => { L.DomEvent.stopPropagation(e); visTopp(p.id); }).addTo(lag);
   }
@@ -148,16 +159,20 @@ kart.on('contextmenu', (e) => { if (!plasserer()) apnePunkt({ lat: e.latlng.lat,
 function regnUt() {
   const egne = levende(data.punkter).map((p) => ({ ...p, egen: true }));
   const { perTopp: pt, ekstra } = kobleTurer(data.turer, [...grunnlag, ...egne]);
-  punkter = [...grunnlag, ...egne, ...ekstra];
+  const lister = kobleLister(data.merker, [...grunnlag, ...egne, ...ekstra]);
+  punkter = [...grunnlag, ...egne, ...ekstra, ...lister.ekstra]; paaListe = lister.perListe;
   perId = new Map(punkter.map((p) => [p.id, p]));
   perTopp = pt;
 }
 function oppdater() {
-  regnUt(); tegnKart();
+  regnUt(); visListevalg(); tegnKart();
   if (valgt) { if (perId.has(valgt)) tegnArk(); else lukk(); }
   if (visFane === 'Forslag') tegnForslag();
+  if (visFane === 'Lister') tegnLister();
   if (visFane === 'Turer') tegnTurer();
   if (visFane === 'Tall') tegnTall();
+  if (!$('listeDialog').hidden) tegnListe();
+  if (!$('velgDialog').hidden) tegnVelg();
 }
 /** Lagrer på mobilen først, sender til GitHub etterpå. Gir false hvis mobilen ikke kunne lagre. */
 function lagre(ny, melding) {
@@ -245,10 +260,12 @@ const maalTekst = (t) => [t.km != null ? `${nb(t.km, 1)} km` : '', t.stigning !=
 let arkBilder = [];
 function tegnArk() {
   merkValgt();
-  const p = perId.get(valgt), turer = perTopp.get(valgt) || [];
+  const p = perId.get(valgt), turer = perTopp.get(valgt) || [], listenavn = egneLister().filter((l) => l.ider.includes(valgt)).map((l) => l.navn);
   $('ark').innerHTML = `<div class="hode"><h2>${symbol(p)}${esc(navnFor(p))}</h2><button type="button" class="kryss" data-lukk aria-label="Lukk">✕</button></div>
     <p class="under">${esc([p.navn || p.egen ? KAT[p.kat] : '', hoydeTekst(p), p.kommune, stiTekst(p)].filter(Boolean).join(', '))}</p>
     <div class="rad"><button type="button" class="knapp" data-logg>${turer.length ? 'Logg ny tur' : 'Logg tur'}</button>${veiHtml(p)}</div>
+    <div class="rad listerad"><button type="button" class="knapp lett vil" data-vil aria-pressed="${vilGaa(p.id)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${STJERNE}"/></svg>${turer.length ? 'Vil gå igjen' : 'Vil gå'}</button><button type="button" class="knapp lett" data-tilliste>Legg i liste</button></div>
+    ${listenavn.length ? `<p class="liten">På ${listenavn.length === 1 ? 'lista' : 'listene'} ${esc(listenavn.join(', '))}</p>` : ''}
     ${p.egen ? `<div class="rad egenrad"><button type="button" class="lenke" data-endrepunkt>Rediger punkt</button><button type="button" class="lenke" data-flyttpunkt>Flytt</button>${turer.length ? '' : '<button type="button" class="lenke fare" data-slettpunkt>Slett punkt</button>'}</div>` : ''}
     ${turer.length ? '<h3>' + (turer.length === 1 ? '1 tur' : turer.length + ' turer') + '</h3>' : ''}
     ${turer.map((t) => `<div class="tur"><div class="turhode"><span>${datoTekst(t.dato)}</span>${kastHtml(t.terning)}</div>
@@ -269,6 +286,8 @@ $('ark').addEventListener('click', async (e) => {
   const b = e.target.closest('button');
   if (!b) return;
   if ('logg' in b.dataset) apneTur(perId.get(valgt));
+  if ('vil' in b.dataset) { const paa = !vilGaa(valgt); settPaaListe(VIL, valgt, paa); $('ark').querySelector('[data-vil]').focus(); }
+  if ('tilliste' in b.dataset) { tegnVelg(); apne('velgDialog'); }
   if (b.dataset.del) apneDeling(perId.get(valgt), data.turer.find((t) => t.id === b.dataset.del));
   if (b.dataset.rediger) apneTur(perId.get(valgt), data.turer.find((t) => t.id === b.dataset.rediger));
   if (b.dataset.slett && confirm('Slette denne turen? Bildene fra turen slettes også.')) {
@@ -281,7 +300,7 @@ $('ark').addEventListener('click', async (e) => {
   if ('flyttpunkt' in b.dataset) { const p = perId.get(valgt); await lukk(stabel.length); plasser({ p }); }
   if ('slettpunkt' in b.dataset && confirm('Slette punktet?')) {
     const p = perId.get(valgt);
-    lagre({ ...data, punkter: data.punkter.map((x) => (x.id === p.id ? { id: p.id, slettet: true, endret: Date.now() } : x)) }, `Slettet punkt: ${navnFor(p)}`);
+    lagre({ ...data, punkter: data.punkter.map((x) => (x.id === p.id ? { id: p.id, slettet: true, endret: Date.now() } : x)), merker: slettIder(data.merker, [...paaListe.values()].flatMap((m) => m.get(p.id) || []).map((m) => m.id)) }, `Slettet punkt: ${navnFor(p)}`);
   }
 });
 
@@ -344,12 +363,14 @@ $('turSkjema').addEventListener('submit', async (e) => {
     for (const b of s.nye) await lager.lagreBilde({ id: 'b' + nyId(), tur: id, blob: b.blob });
     for (const b of s.fjernet) await lager.slettBilde(b);
   } catch { bildeFeil = true; }
-  const ok = lagre({ ...data, turer: s.tur ? data.turer.map((t) => (t.id === id ? tur : t)) : [...data.turer, tur] }, `Tur: ${navnFor(s.topp)} ${tur.dato}`);
+  // Ønsket er oppfylt når turen er gått. En eldre tur på en topp du vil tilbake til, rører ikke lista
+  const onske = s.tur ? [] : (paaListe.get(VIL)?.get(s.topp.id) || []).filter((m) => !perTopp.has(s.topp.id) || tur.dato >= iDag(new Date(m.endret)));
+  const ok = lagre({ ...data, merker: slettIder(data.merker, onske.map((m) => m.id)), turer: s.tur ? data.turer.map((t) => (t.id === id ? tur : t)) : [...data.turer, tur] }, `Tur: ${navnFor(s.topp)} ${tur.dato}`);
   if (!ok) { $('tLagre').disabled = false; return; }
   const iArk = stabel.some((x) => x.id === 'ark');
   await lukk(stabel.length - (iArk ? 1 : 0));
   if (!iArk) { byttFane('Kart'); visTopp(s.topp.id, true); }
-  meld(bildeFeil ? 'Turen er lagret, men ikke alle bildene fikk plass.' : s.tur ? 'Turen er endret' : `${navnFor(s.topp)} er sanket!`);
+  meld(bildeFeil ? 'Turen er lagret, men ikke alle bildene fikk plass.' : s.tur ? 'Turen er endret' : `${navnFor(s.topp)} er sanket!${onske.length ? ' Den er tatt bort fra Vil gå.' : ''}`);
   navigator.storage?.persist?.().catch(() => {});
 });
 
@@ -532,12 +553,13 @@ $('gpsInnhold').addEventListener('click', (e) => {
 
 /* ---------- Turforslag ---------- */
 const VISES = 3;
-let forslag = { pos: null, gps: false, radius: 4000, kat: '', froe: iDag(), fra: 0 };
+const HELE = 1e6;
+let forslag = { liste: '', pos: null, gps: false, radius: 4000, kat: '', froe: iDag(), fra: 0 };
 try { forslag = { ...forslag, ...JSON.parse(localStorage.getItem('toppsanker.forslag') || '{}'), froe: iDag(), fra: 0 }; } catch { /* standard */ }
 function settForslag(ny) {
   forslag = { ...forslag, fra: 0, ...ny };
-  const { pos, gps, radius, kat } = forslag;
-  try { localStorage.setItem('toppsanker.forslag', JSON.stringify({ pos, gps, radius, kat })); } catch { /* */ }
+  const { pos, gps, radius, kat, liste } = forslag;
+  try { localStorage.setItem('toppsanker.forslag', JSON.stringify({ pos, gps, radius, kat, liste })); } catch { /* */ }
 }
 /** Navnløse punkter får navn etter nærmeste topp. */
 function naerNavn(p) {
@@ -545,23 +567,26 @@ function naerNavn(p) {
   return n ? `${KAT[p.kat]} ved ${n.p.navn}` : navnFor(p);
 }
 function tegnForslag() {
-  const { pos, gps, radius, kat, froe } = forslag, valg = (liste, v) => liste.map(([a, b]) => `<option value="${a}"${String(a) === String(v) ? ' selected' : ''}>${b}</option>`).join('');
-  const alle = pos ? foreslaa(pos, punkter, perTopp, { radius, kat, froe }) : [];
+  const { pos, gps, radius, kat, froe } = forslag, fraListe = finnListe(forslag.liste), valg = (liste, v) => liste.map(([a, b]) => `<option value="${a}"${String(a) === String(v) ? ' selected' : ''}>${b}</option>`).join('');
+  const alle = pos ? foreslaa(pos, punkter, perTopp, { radius, kat, froe, onsker: new Set(paaListe.get(VIL)?.keys()), bare: fraListe && new Set(fraListe.ider) }) : [];
   if (forslag.fra >= alle.length) forslag.fra = 0;
   const vis = alle.slice(forslag.fra, forslag.fra + VISES);
   const sted = pos && naermeste(pos, punkter, 4000, 30).find((x) => x.p.kommune)?.p.kommune;
-  $('faneForslag').innerHTML = `<h2>Forslag til tur</h2><p class="under">Topper du ikke har logget ennå.</p>
+  $('faneForslag').innerHTML = `<h2>Forslag til tur</h2><p class="under">Topper du ikke har logget ennå. De på Vil gå-lista kommer først.</p>
     <div class="omraade"><button type="button" class="knapp" data-her>Der jeg er nå</button><button type="button" class="knapp lett" data-kart>Velg på kartet</button>
-      <label>Innenfor<select id="fRadius">${valg([[2000, '2 km'], [4000, '4 km'], [8000, '8 km'], [15000, '15 km']], radius)}</select></label>
+      <label class="hel">Velg fra<select id="fListe">${valg([['', 'Alle topper'], ...alleLister().map((l) => [l.id, esc(l.navn)])], fraListe?.id || '')}</select></label>
+      <label>Innenfor<select id="fRadius">${valg([[2000, '2 km'], [4000, '4 km'], [8000, '8 km'], [15000, '15 km'], [40000, '40 km'], [HELE, 'Hele Agder']], radius)}</select></label>
       <label>Type<select id="fKat">${valg([['', 'Alle'], ['t', 'Topper'], ['u', 'Utsiktspunkter']], kat)}</select></label></div>
-    ${!pos ? '' : !punkter.length ? '<p>Laster topper …</p>' : `<p class="liten">${alle.length ? `${alle.length} ${alle.length === 1 ? 'forslag' : 'mulige turer'}` : 'Ingen turer igjen'} innen ${radius / 1000} km ${gps ? 'fra der du var' : 'fra stedet du valgte'}${sted ? ` i ${esc(sted)}` : ''}, i luftlinje.</p>`}
-    ${vis.map(({ p, m }) => `<div class="forslag"><h3>${symbol(p)}${esc(p.navn || naerNavn(p))}</h3><p>${esc([p.navn ? KAT[p.kat] : '', hoydeTekst(p), stiTekst(p)].filter(Boolean).join(', '))}</p><p>${avstandTekst(m)} mot ${retning(pos, p)}</p>
+    ${!pos ? '' : !punkter.length ? '<p>Laster topper …</p>' : `<p class="liten">${alle.length ? `${alle.length} ${alle.length === 1 ? 'forslag' : 'mulige turer'}` : 'Ingen turer igjen'} ${radius === HELE ? 'i hele Agder, målt' : `innen ${radius / 1000} km`} ${gps ? 'fra der du var' : 'fra stedet du valgte'}${sted ? ` i ${esc(sted)}` : ''}, i luftlinje.</p>`}
+    ${vis.map(({ p, m }) => `<div class="forslag"><h3>${symbol(p)}${esc(p.navn || naerNavn(p))}</h3><p>${esc([p.navn ? KAT[p.kat] : '', hoydeTekst(p), stiTekst(p), vilGaa(p.id) ? 'på Vil gå' : ''].filter(Boolean).join(', '))}</p><p>${avstandTekst(m)} mot ${retning(pos, p)}</p>
       <div class="rad"><button type="button" class="lenke" data-id="${esc(p.id)}">Vis på kartet</button>${veiHtml(p)}</div></div>`).join('')}
     ${alle.length > VISES ? '<button type="button" class="knapp lett" data-andre>Vis andre forslag</button>' : ''}
     ${pos && punkter.length && !alle.length ? '<p>Prøv en større avstand, en annen type eller et annet område.</p>' : ''}`;
 }
 $('faneForslag').addEventListener('change', (e) => {
-  settForslag(e.target.id === 'fRadius' ? { radius: Number(e.target.value) } : { kat: e.target.value });
+  const v = e.target.value;
+  settForslag(e.target.id === 'fRadius' ? { radius: Number(v) } : e.target.id === 'fKat' ? { kat: v }
+    : { liste: v, kat: v ? '' : forslag.kat, radius: v ? HELE : forslag.radius === HELE ? 4000 : forslag.radius }); // topper på en liste ligger spredt
   const id = e.target.id; tegnForslag(); $(id).focus();
 });
 $('faneForslag').addEventListener('click', async (e) => {
@@ -578,6 +603,114 @@ $('faneForslag').addEventListener('click', async (e) => {
     try { const p = await finnPosisjon(); settForslag({ pos: { lat: p.lat, lon: p.lon }, gps: true }); } catch (err) { meld(err.message, 6000); }
     if (visFane === 'Forslag') tegnForslag();
   }
+});
+
+/* ---------- Samlelister ---------- */
+let kommune = 'Kristiansand', kartliste = '', apenListe = '';
+try { kommune = KOMMUNETOPPER.find((k) => k[0] === localStorage.getItem('toppsanker.kommune'))?.[0] || kommune; } catch { /* standard */ }
+const egneLister = () => levende(data.lister).sort((a, b) => a.navn.localeCompare(b.navn, 'nb')).map((l) => ({ id: l.id, navn: l.navn, egen: true, ider: [...(paaListe.get(l.id)?.keys() || [])] }));
+const vilListe = () => ({ id: VIL, navn: 'Vil gå', ider: [...(paaListe.get(VIL)?.keys() || [])], txt: 'En topp tas bort herfra når du logger turen.' });
+const kommuneListe = () => ({ id: 'kommuner', navn: 'Høyest i hver kommune', rader: kommunerader, ider: [...new Set(kommunerader.map((r) => r.id))],
+  txt: 'Målte høyder fra Kartverkets liste. Valle og Sirdal deler Urdalsknuten. I Arendal og Gjerstad er det høyeste punktet på kommunegrensa, ikke på en egen topp.' });
+let tiHurtig = { grunnlag: null };
+function tiListe(k = kommune) {
+  if (tiHurtig.grunnlag !== grunnlag || tiHurtig.k !== k) tiHurtig = { grunnlag, k, ider: hoyesteI(k, grunnlag, kommunerader).map((p) => p.id) };
+  return { id: 'ti:' + k, navn: `${tiHurtig.ider.length || 10} høyeste i ${k}`, ider: tiHurtig.ider, txt: 'Minst 500 meter mellom toppene. Lista bygger på toppene i appen: noen kan mangle, og høyder merket «ca.» er omtrentlige.' };
+}
+const alleLister = () => [vilListe(), kommuneListe(), tiListe(), ...egneLister()];
+const finnListe = (id) => (id?.startsWith('ti:') && KOMMUNETOPPER.some((k) => k[0] === id.slice(3)) ? tiListe(id.slice(3)) : alleLister().find((l) => l.id === id)) || null;
+/** Lista med kommuner teller kommuner, så Urdalsknuten gir både Valle og Sirdal. */
+function fremgang(l) { const r = l.rader?.map((x) => x.id) || l.ider; return { gaatt: r.filter((id) => perTopp.has(id)).length, alle: r.length }; }
+function settPaaListe(liste, id, paa) {
+  const p = perId.get(id), navn = liste === VIL ? 'Vil gå' : finnListe(liste)?.navn;
+  const merker = paa ? leggTil(data.merker, liste, p) : slettIder(data.merker, (paaListe.get(liste)?.get(id) || []).map((m) => m.id));
+  return lagre({ ...data, merker }, `${navn}: ${paa ? 'la til' : 'tok bort'} ${navnFor(p)}`);
+}
+/** Filteret på kartet får med lista som ble åpnet sist. */
+function visListevalg() {
+  const l = finnListe(kartliste), o = $('filter').querySelector('[value=liste]');
+  if (!l && $('filter').value === 'liste') $('filter').value = 'alle';
+  o.hidden = o.disabled = !l; o.textContent = l?.navn || 'Liste';
+}
+const strek = ({ gaatt, alle }) => `<span class="fremgang" aria-hidden="true"><i style="width:${alle ? (gaatt / alle) * 100 : 0}%"></i></span>`;
+function listekort(l) {
+  const f = fremgang(l);
+  return `<button type="button" class="listekort" data-liste="${esc(l.id)}"><span class="listenavn"><b>${esc(l.navn)}</b><span>${l.id === VIL ? `${f.alle} ${f.alle === 1 ? 'topp' : 'topper'}` : `${f.gaatt} av ${f.alle}`}</span></span>${l.id === VIL ? '' : strek(f)}</button>`;
+}
+function tegnLister() {
+  const egne = egneLister();
+  $('faneLister').innerHTML = `<h2>Lister</h2>
+    <section class="panel">${listekort(vilListe())}</section>
+    ${kommunerader.length ? `<section class="panel">${listekort(kommuneListe())}</section>
+    <section class="panel"><label class="kommunevalg">Kommune<select id="lKommune">${KOMMUNETOPPER.map(([k]) => `<option${k === kommune ? ' selected' : ''}>${k}</option>`).join('')}</select></label>${listekort(tiListe())}</section>` : ''}
+    <section class="panel"><h3>Egne lister</h3>${egne.map(listekort).join('') || '<p class="liten">Samle topper som hører sammen. Trykk på en topp i kartet og velg «Legg i liste».</p>'}
+      <button type="button" class="knapp lett" data-nyliste>Ny liste</button></section>`;
+}
+$('faneLister').addEventListener('change', (e) => {
+  kommune = e.target.value;
+  try { localStorage.setItem('toppsanker.kommune', kommune); } catch { /* gjelder til siden lukkes */ }
+  tegnLister(); $('lKommune').focus();
+});
+$('faneLister').addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.dataset.liste) { apenListe = b.dataset.liste; tegnListe(); apne('listeDialog'); $('listeInnhold').scrollTop = 0; }
+  if ('nyliste' in b.dataset) apneNavn();
+});
+function tegnListe() {
+  const l = finnListe(apenListe);
+  if (!l) return;
+  const f = fremgang(l), fast = l.id !== VIL && !l.egen;
+  let rader = (l.rader || l.ider.map((id) => ({ id }))).map((r) => ({ ...r, p: perId.get(r.id) }));
+  if (!fast) rader.sort((a, b) => navnFor(a.p).localeCompare(navnFor(b.p), 'nb'));
+  $('listeInnhold').innerHTML = `<div class="hode"><h2 id="listeTittel">${esc(l.navn)}</h2><button type="button" class="kryss" data-lukk aria-label="Lukk">✕</button></div>
+    ${l.id === VIL || !f.alle ? '' : `<p class="under">${f.gaatt} av ${f.alle} ${l.rader ? 'kommuner' : 'topper'}</p>${strek(f)}`}
+    ${f.alle ? '<div class="rad listeknapper"><button type="button" class="knapp" data-paakart>Vis på kartet</button><button type="button" class="knapp lett" data-foreslaa>Finn forslag</button></div>'
+      : `<p>${l.id === VIL ? 'Ingen topper ennå. Trykk på en topp i kartet og velg «Vil gå».' : 'Ingen topper ennå. Trykk på en topp i kartet og velg «Legg i liste».'}</p>`}
+    <div>${rader.map(({ id, p, kommune: k }) => `<div class="listelinje"><button type="button" class="valg" data-id="${esc(id)}">${perTopp.has(id) ? vardeSvg(perTopp.get(id).length) : symbol(p)}<span><b>${esc(navnFor(p))}</b><small>${esc([k || p.kommune, hoydeTekst(p)].filter(Boolean).join(', '))}</small></span></button>${fast ? '' : `<button type="button" class="kryss" data-bort="${esc(id)}" aria-label="Ta bort ${esc(navnFor(p))}">✕</button>`}</div>`).join('')}</div>
+    ${l.txt && f.alle ? `<p class="liten">${l.txt}</p>` : ''}
+    ${l.egen ? '<div class="rad egenrad"><button type="button" class="lenke" data-nyttnavn>Gi nytt navn</button><button type="button" class="lenke fare" data-slettliste>Slett lista</button></div>' : ''}`;
+}
+$('listeInnhold').addEventListener('click', async (e) => {
+  const b = e.target.closest('button'), l = finnListe(apenListe);
+  if (!b || !l) return;
+  if (b.dataset.id) { await lukk(stabel.length); byttFane('Kart'); visTopp(b.dataset.id, true); }
+  if (b.dataset.bort) { settPaaListe(l.id, b.dataset.bort, false); $('listeInnhold').querySelector('.kryss').focus(); }
+  if ('paakart' in b.dataset) {
+    await lukk(stabel.length); byttFane('Kart');
+    if (l.id === VIL) $('filter').value = VIL; else { kartliste = l.id; visListevalg(); $('filter').value = 'liste'; }
+    kart.fitBounds(l.ider.map((id) => [perId.get(id).lat, perId.get(id).lon]), { paddingTopLeft: [30, 80], paddingBottomRight: [30, 100], maxZoom: 14, animate: false });
+    tegnKart();
+  }
+  if ('foreslaa' in b.dataset) { await lukk(stabel.length); settForslag({ liste: l.id, radius: HELE, kat: '' }); byttFane('Forslag'); $('faneForslag').scrollTop = 0; }
+  if ('nyttnavn' in b.dataset) apneNavn(l);
+  if ('slettliste' in b.dataset && confirm(`Slette lista «${l.navn}»? Turene dine blir ikke slettet.`)) {
+    const merker = slettIder(data.merker, levende(data.merker).filter((m) => m.liste === l.id).map((m) => m.id));
+    if (lagre({ ...data, lister: slettIder(data.lister, [l.id]), merker }, `Slettet liste: ${l.navn}`)) lukk();
+  }
+});
+function tegnVelg() {
+  const egne = egneLister();
+  $('velgInnhold').innerHTML = `<div class="hode"><h2 id="velgTittel">Legg i liste</h2><button type="button" class="kryss" data-lukk aria-label="Lukk">✕</button></div>
+    <p class="under">${esc(navnFor(perId.get(valgt) || {}))}</p>
+    ${egne.map((l) => `<label class="kryssrad"><input type="checkbox" value="${esc(l.id)}"${l.ider.includes(valgt) ? ' checked' : ''}><span>${esc(l.navn)}</span></label>`).join('') || '<p>Du har ingen egne lister ennå.</p>'}
+    <div class="rad listeknapper"><button type="button" class="knapp${egne.length ? ' lett' : ''}" data-nyliste>Ny liste</button></div>`;
+}
+$('velgInnhold').addEventListener('change', (e) => { const v = e.target.value; settPaaListe(v, valgt, e.target.checked); [...$('velgInnhold').querySelectorAll('input')].find((i) => i.value === v)?.focus(); });
+$('velgInnhold').addEventListener('click', (e) => { if (e.target.closest('[data-nyliste]')) apneNavn(null, valgt); });
+let navner = null; // { liste, topp }: lista som får nytt navn, eller toppen som legges på den nye lista
+function apneNavn(liste = null, topp = null) {
+  navner = { liste, topp };
+  $('navnTittel').textContent = liste ? 'Gi nytt navn' : 'Ny liste'; $('navnInput').value = liste?.navn || '';
+  apne('navnDialog'); $('navnInput').focus();
+}
+$('navnSkjema').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const navn = $('navnInput').value.trim(), { liste, topp } = navner || {};
+  if (!navn) return;
+  if (alleLister().some((l) => l.id !== liste?.id && l.navn.toLowerCase() === navn.toLowerCase())) { meld('Du har allerede en liste med det navnet.'); return; }
+  const id = liste?.id || 'l' + nyId(), ny = { id, navn, endret: Date.now() };
+  if (lagre({ ...data, lister: [...data.lister.filter((l) => l.id !== id), ny], merker: topp ? leggTil(data.merker, id, perId.get(topp)) : data.merker }, `Liste: ${navn}`)) { navner = null; await lukk(); }
 });
 
 /* ---------- Søk ---------- */
@@ -603,10 +736,11 @@ document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.sokrad
 /* ---------- Faner ---------- */
 function byttFane(navn) {
   visFane = navn;
-  for (const f of ['Kart', 'Forslag', 'Turer', 'Tall']) $('fane' + f).hidden = f !== navn;
+  for (const f of ['Kart', 'Forslag', 'Lister', 'Turer', 'Tall']) $('fane' + f).hidden = f !== navn;
   for (const b of document.querySelectorAll('.faner button')) { if (b.dataset.fane === navn) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }
   if (navn === 'Kart') kart.invalidateSize();
   if (navn === 'Forslag') tegnForslag();
+  if (navn === 'Lister') tegnLister();
   if (navn === 'Turer') tegnTurer();
   if (navn === 'Tall') tegnTall();
 }
@@ -663,7 +797,7 @@ $('import').addEventListener('change', async (e) => {
   try { d = JSON.parse(await f.text()); } catch { /* under */ }
   if (!gyldigData(d)) { meld('Fila er ikke en ToppSanker-kopi.', 6000); return; }
   const for_ = levende(data.turer).length;
-  if (!lagre(flett(data, { turer: d.turer, punkter: d.punkter }), 'Turer fra sikkerhetskopi')) return;
+  if (!lagre(flett(data, { turer: d.turer, punkter: d.punkter, lister: d.lister, merker: d.merker }), 'Turer fra sikkerhetskopi')) return;
   let feil = false;
   for (const b of d.bilder || []) {
     if (!/^data:image\//.test(b.data) || !levende(data.turer).some((t) => t.id === b.tur)) continue;
@@ -720,7 +854,7 @@ visSkin();
 $('aiBtn').addEventListener('click', () => apne('aiInfo'));
 visSynk();
 fetch('data/topper.json').then((r) => { if (!r.ok) throw new Error(); return r.json(); }).then((j) => {
-  grunnlag = lesTopper(j);
+  ({ punkter: grunnlag, rader: kommunerader } = medKommunetopper(lesTopper(j)));
   const n = (x) => x.toLocaleString('nb-NO');
   $('dataInfo').textContent = `Oppdatert ${datoTekst(j.meta.laget)}: ${n(j.meta.topper)} topper og ${n(j.meta.utsikt)} utsiktspunkter.`;
   oppdater();

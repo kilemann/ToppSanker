@@ -1,7 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { avstand, naermeste, sok, kobleTurer, flett, tilOffentlig, gyldigData, statistikk, tilBase64, fraBase64, foreslaa, retning, SYMBOL, finnSymbol } from '../js/logikk.js';
+import { readFileSync } from 'node:fs';
+import { lesTopper, tomData, VIL, kobleLister, leggTil, slettIder, avstand, naermeste, sok, kobleTurer, flett, tilOffentlig, gyldigData, statistikk, tilBase64, fraBase64, foreslaa, retning, SYMBOL, finnSymbol } from '../js/logikk.js';
 import { synk } from '../js/github.js';
+import { KOMMUNETOPPER, medKommunetopper, hoyesteI } from '../js/lister.js';
 
 const P = [
   { id: 'a', navn: 'Storefjell', kat: 't', lat: 58.2, lon: 8, moh: 300, kommune: 'Vennesla' },
@@ -91,4 +93,49 @@ test('lengde og stigning summeres, og er tomme når ingenting er fylt inn', () =
 
 test('fem symboler per type, og ukjent valg gir standard', () => {
   for (const k of ['t', 'u']) { assert.equal(new Set(SYMBOL[k].map((s) => s.id)).size, 5); assert.equal(finnSymbol(k, 'finnes ikke'), SYMBOL[k][0]); }
+});
+
+/* ---------- Lister ---------- */
+const alleTopper = () => lesTopper(JSON.parse(readFileSync(new URL('../data/topper.json', import.meta.url), 'utf8')));
+test('kommunetoppene: 25 kommuner, Valle og Sirdal deler topp, ingen dubletter', () => {
+  const g = alleTopper(), { punkter, rader } = medKommunetopper(g), per = new Map(punkter.map((p) => [p.id, p]));
+  assert.equal(rader.length, 25);
+  assert.equal(new Set(rader.map((r) => r.id)).size, 24);
+  assert.equal(rader.find((r) => r.kommune === 'Valle').id, rader.find((r) => r.kommune === 'Sirdal').id);
+  assert.deepEqual(new Set(rader.map((r) => r.kommune)), new Set(g.map((p) => p.kommune).filter(Boolean)));
+  assert.equal(per.size, punkter.length);
+  for (const [i, r] of rader.entries()) { const p = per.get(r.id); assert.equal(p.navn, KOMMUNETOPPER[i][1]); assert.ok(!p.ca); assert.ok(avstand(p, { lat: KOMMUNETOPPER[i][3], lon: KOMMUNETOPPER[i][4] }) < 100); }
+});
+test('høyeste i kommunen: opptil ti topper, synkende, minst 500 m mellom', () => {
+  const { punkter, rader } = medKommunetopper(alleTopper());
+  for (const { kommune, id } of rader) {
+    const l = hoyesteI(kommune, punkter, rader);
+    assert.ok(l.length >= 9 && l.length <= 10, kommune); assert.equal(l[0].id, id);
+    l.forEach((p, i) => { if (i) assert.ok(p.moh <= l[i - 1].moh); for (const q of l.slice(0, i)) assert.ok(avstand(p, q) >= 500); });
+  }
+});
+const LP = [{ id: 'a', navn: 'Alfa', kat: 't', lat: 58.1, lon: 8, moh: 100 }, { id: 'b', navn: 'Beta', kat: 't', lat: 58.11, lon: 8, moh: 200 }, { id: 'c', navn: 'Gamma', kat: 't', lat: 58.12, lon: 8, moh: 300, sti: true }];
+test('lister: legg til, ta bort, fletting og ny id på toppen', () => {
+  let m = leggTil(leggTil([], VIL, LP[0], 1), 'l1', LP[1], 1);
+  m = leggTil(m, VIL, LP[0], 2); assert.equal(m.length, 2);
+  const flyttet = [{ ...LP[0], id: 'ny' }, LP[1]], { perListe, ekstra } = kobleLister(m, flyttet);
+  assert.ok(perListe.get(VIL).has('ny')); assert.equal(ekstra.length, 0);
+  assert.equal(kobleLister(m, [LP[1]]).ekstra[0].navn, 'Alfa');
+  const uten = slettIder(m, [`${VIL}|a`], 3), a = { ...tomData(), merker: uten }, b = { ...tomData(), merker: m };
+  for (const f of [flett(a, b), flett(b, a)]) assert.equal(kobleLister(f.merker, LP).perListe.has(VIL), false);
+  assert.ok(gyldigData(a)); assert.ok(gyldigData(tilOffentlig(b)));
+  assert.ok(!gyldigData({ ...tomData(), merker: [{ id: 'x' }] }));
+});
+test('data fra før listene kan leses og flettes uten å miste noe', () => {
+  const gammel = { versjon: 1, turer: [], punkter: [] }, ny = { ...tomData(), merker: leggTil([], VIL, LP[0], 1) };
+  assert.ok(gyldigData(gammel));
+  assert.equal(flett(gammel, ny).merker.length, 1); assert.equal(flett(ny, gammel).merker.length, 1);
+  assert.deepEqual(tilOffentlig(gammel), tilOffentlig(tomData()));
+});
+test('forslag: vil gå først, og bare fra lista når den er valgt', () => {
+  const pos = { lat: 58.1, lon: 8 }, r = (o, t = new Map()) => foreslaa(pos, LP, t, { radius: 9000, ...o }).map((x) => x.p.id);
+  assert.equal(r({ onsker: new Set(['b']) })[0], 'b');
+  assert.deepEqual(r({ bare: new Set(['c', 'a']) }), ['a', 'c']);
+  assert.deepEqual(r({ bare: new Set(['c', 'a']) }, new Map([['a', [1]]])), ['c']);
+  assert.ok(r({ onsker: new Set(['a']) }, new Map([['a', [1]]])).includes('a'), 'vil gå igjen');
 });

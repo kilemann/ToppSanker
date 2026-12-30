@@ -49,13 +49,14 @@ export function retning(a, b) {
  * Turforslag innen radius (meter i luftlinje) fra pos: punkter uten tur, og ikke tett inntil et logget punkt.
  * Egne punkter og punkter med sti kommer først. Rekkefølgen ellers er tilfeldig, men fast for samme frø.
  */
-export function foreslaa(pos, punkter, perTopp, { radius = 4000, kat = '', froe = '' } = {}) {
+export function foreslaa(pos, punkter, perTopp, { radius = 4000, kat = '', froe = '', onsker = new Set(), bare = null } = {}) {
   const naer = naermeste(pos, punkter, radius + 150, Infinity), logget = naer.filter((x) => perTopp.has(x.p.id));
   const tall = (id) => { let h = 2166136261; for (const c of froe + id) h = Math.imul(h ^ c.charCodeAt(0), 16777619); h ^= h >>> 15; h = Math.imul(h, 2246822507); return (h ^ (h >>> 13)) >>> 0; };
   return naer
-    .filter(({ p, m }) => m <= radius && !perTopp.has(p.id) && (!kat || p.kat === kat) && !logget.some((l) => avstand(l.p, p) < 150))
-    .map((x) => ({ ...x, god: !!(x.p.egen || x.p.sti), nr: tall(x.p.id) }))
-    .sort((a, b) => b.god - a.god || a.nr - b.nr);
+    .filter(({ p, m }) => m <= radius && (!kat || p.kat === kat) && (!bare || bare.has(p.id))
+      && (onsker.has(p.id) || (!perTopp.has(p.id) && (bare || !logget.some((l) => avstand(l.p, p) < 150)))))
+    .map((x) => ({ ...x, onsket: onsker.has(x.p.id), god: !!(x.p.egen || x.p.sti), nr: tall(x.p.id) }))
+    .sort((a, b) => b.onsket - a.onsket || (bare ? a.m - b.m : b.god - a.god || a.nr - b.nr));
 }
 
 /* ---------- Turer ---------- */
@@ -95,12 +96,36 @@ export function kobleTurer(turer, punkter) {
   return { perTopp, ekstra };
 }
 
+/* ---------- Lister ---------- */
+// data.lister: egne lister { id, navn }. data.merker: en topp på en liste { id, liste, topp }. Lista VIL er «Vil gå».
+export const VIL = 'vil';
+/** Merkene per liste: liste -> (punkt-id -> [merke]). Finner igjen topper som har fått ny id. */
+export function kobleLister(merker, punkter) {
+  const perListe = new Map(), ekstra = [], pakket = levende(merker).map((m) => ({ topp: m.topp, m, dato: '', endret: 0 }));
+  const { perTopp, ekstra: ukjente } = kobleTurer(pakket, punkter);
+  for (const [id, l] of perTopp) for (const { m } of l) {
+    if (!perListe.has(m.liste)) perListe.set(m.liste, new Map());
+    const pl = perListe.get(m.liste); pl.set(id, [...(pl.get(id) || []), m]);
+  }
+  for (const p of ukjente) if (!ekstra.some((x) => x.id === p.id)) ekstra.push(p);
+  return { perListe, ekstra };
+}
+export const leggTil = (merker, liste, p, naa = Date.now()) => {
+  const ny = { id: `${liste}|${p.id}`, liste, topp: avtrykk(p), endret: naa };
+  return [...merker.filter((m) => m.id !== ny.id), ny];
+};
+/** Sletter poster per id, men lar id-en stå igjen så slettingen når andre enheter. */
+export const slettIder = (liste, ider, naa = Date.now()) => liste.map((x) => (ider.includes(x.id) ? { id: x.id, slettet: true, endret: naa } : x));
+
 /* ---------- Lagring og fletting ---------- */
-export const tomData = () => ({ versjon: 1, turer: [], punkter: [] });
+export const tomData = () => ({ versjon: 1, turer: [], punkter: [], lister: [], merker: [] });
 export function gyldigData(d) {
   return !!d && Array.isArray(d.turer) && Array.isArray(d.punkter)
     && d.turer.every((t) => t && typeof t.id === 'string' && (t.slettet || (/^\d{4}-\d\d-\d\d$/.test(t.dato) && t.topp && typeof t.topp.id === 'string' && Number.isFinite(t.topp.lat) && Number.isFinite(t.topp.lon))))
-    && d.punkter.every((p) => p && typeof p.id === 'string' && (p.slettet || (Number.isFinite(p.lat) && Number.isFinite(p.lon))));
+    && d.punkter.every((p) => p && typeof p.id === 'string' && (p.slettet || (Number.isFinite(p.lat) && Number.isFinite(p.lon))))
+    // Data fra før 1.9.0 har ikke lister
+    && (d.lister === undefined || (Array.isArray(d.lister) && d.lister.every((l) => l && typeof l.id === 'string' && (l.slettet || typeof l.navn === 'string'))))
+    && (d.merker === undefined || (Array.isArray(d.merker) && d.merker.every((m) => m && typeof m.id === 'string' && (m.slettet || (typeof m.liste === 'string' && m.topp && typeof m.topp.id === 'string' && Number.isFinite(m.topp.lat) && Number.isFinite(m.topp.lon))))));
 }
 
 const PRIVAT = ['med', 'bilder'];
@@ -112,13 +137,13 @@ export function tilOffentlig(d) {
     for (const k of PRIVAT) delete y[k];
     return y;
   };
-  const sorter = (l) => l.map(rens).sort((a, b) => (a.id < b.id ? -1 : 1));
-  return { versjon: 1, turer: sorter(d.turer), punkter: sorter(d.punkter) };
+  const sorter = (l = []) => l.map(rens).sort((a, b) => (a.id < b.id ? -1 : 1));
+  return { versjon: 1, turer: sorter(d.turer), punkter: sorter(d.punkter), lister: sorter(d.lister), merker: sorter(d.merker) };
 }
 
 /** Fletter to datasett per id. Sist endret vinner. Private felt beholdes hvis den andre siden mangler dem. */
 export function flett(lokal, annen) {
-  const en = (a, b) => {
+  const en = (a = [], b = []) => {
     const m = new Map(a.map((x) => [x.id, x]));
     for (const y of b) {
       const x = m.get(y.id);
@@ -130,7 +155,7 @@ export function flett(lokal, annen) {
     }
     return [...m.values()];
   };
-  return { versjon: 1, turer: en(lokal.turer, annen.turer), punkter: en(lokal.punkter, annen.punkter) };
+  return { versjon: 1, turer: en(lokal.turer, annen.turer), punkter: en(lokal.punkter, annen.punkter), lister: en(lokal.lister, annen.lister), merker: en(lokal.merker, annen.merker) };
 }
 
 /* ---------- Statistikk ---------- */
@@ -199,6 +224,10 @@ export function symbolSvg(p, id) {
 }
 
 /** Turgåeren som viser egen posisjon. Føttene står i (24, 60) i en rute på 48 x 62. */
+// Stjerna for «Vil gå», i samme rute som symbolene
+export const STJERNE = 'M12 4.6l2.25 4.75 5.2.68-3.82 3.6.96 5.16L12 16.25l-4.59 2.54.96-5.16-3.82-3.6 5.2-.68z', VILFARGE = '#7A2E9E';
+export const stjerneSvg = () => `<svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="${VILFARGE}"/><path d="${STJERNE}" fill="#fff"/></svg>`;
+
 export const FIGURER = { mann: 'Mann', dame: 'Dame' };
 export function figurSvg(hvem) {
   const dame = hvem === 'dame', jakke = dame ? '#E8730C' : '#1F7AE0', skygge = dame ? '#B95505' : '#155BAA', har = dame ? '#6B3A1C' : '#3B2A1E', lue = dame ? '#0F7C78' : '#C9301C';

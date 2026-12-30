@@ -1,5 +1,5 @@
 // Lager bildet som deles fra en tur. Alt tegnes på mobilen, ingenting sendes noe sted herfra.
-import { OYNE, TERNING } from './logikk.js?v=1.8.0';
+import { OYNE, TERNING } from './logikk.js?v=1.9.0';
 
 export const FORMAT = { story: [1080, 1920], innlegg: [1080, 1350] };
 

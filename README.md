@@ -1,4 +1,4 @@
-# ToppSanker v1.8.0
+# ToppSanker v1.9.0
 
 Loggfør turer til topper og utsiktspunkter i Agder.
 
@@ -8,7 +8,8 @@ Loggfør turer til topper og utsiktspunkter i Agder.
 | Hva | Kilde | Hvordan |
 |---|---|---|
 | Topper og utsiktspunkter | OpenStreetMap (ODbL), Kartverket stedsnavn og høydedata | `tools/build_topper.py` via GitHub Action → `data/topper.json` |
-| Turer og egne punkter | `data/turer.json` | skrives fra appen med eierens GitHub-nøkkel |
+| Turer, egne punkter og lister | `data/turer.json` | skrives fra appen med eierens GitHub-nøkkel |
+| Høyeste topp per kommune | [Kartverkets liste](https://www.kartverket.no/til-lands/fakta-om-norge/hoyeste-fjelltopp-i-kommunen) | `js/lister.js` |
 | Kart | Kartverket topo | direkte i appen |
 
 Repoet er åpent, så alle kan lese `data/turer.json`. Turfølge og bilder ligger bare på enheten.

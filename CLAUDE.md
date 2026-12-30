@@ -1,6 +1,6 @@
 # ToppSanker
 Logg over turer til topper og utsiktspunkter i Agder. PWA uten byggesteg.
-Filer: `index.html`, `css/app.css`, `js/logikk.js` (ren logikk, testes i Node), `js/lager.js` (localStorage/IndexedDB), `js/github.js` (synk), `js/del.js` (delebildet), `js/skins.js` + `css/skins.css` (fem skins), `js/app.js` (skjerm), `sw.js`, `data/topper.json` (bygges av Action), `data/turer.json` (skrives fra appen), `tools/build_topper.py`.
+Filer: `index.html`, `css/app.css`, `js/logikk.js` (ren logikk, testes i Node), `js/lager.js` (localStorage/IndexedDB), `js/github.js` (synk), `js/del.js` (delebildet), `js/skins.js` + `css/skins.css` (fem skins), `js/lister.js` (kommunetopper fra Kartverket og ti høyeste), `js/app.js` (skjerm), `sw.js`, `data/topper.json` (bygges av Action), `data/turer.json` (skrives fra appen), `tools/build_topper.py`.
 Nettside: https://kilemann.github.io/ToppSanker/
 
 ## Regler for alt arbeid i dette repoet
@@ -16,6 +16,7 @@ Nettside: https://kilemann.github.io/ToppSanker/
 - Bare selve toppen logges, ikke ruta. Én bruker. Agder først.
 - Fem skins, de samme som i Himmelur: Mørk, Himmel, Lys, Solnedgang, Rainbow. Endres de i Himmelur, bør de endres her.
 - Kartet skal se ut som i v1.3.0 i alle skins: Kartverkets vanlige topo uten filter, runde prikker (fra 1.7.0 med symbol, fra 1.8.0 valgfritt blant fem per type) og rød varde. Brukeren likte ikke egne kart per skin (1.4.x).
+- Lister (fra 1.9.0): egne lister i `lister`, toppene på dem i `merker` (`liste|toppId`, «Vil gå» er lista `vil`), i samme fil som turene. Kommunetoppene følger Kartverkets liste, ikke egne beregninger.
 - Turene lagres i dette repoet. Rør aldri `data/turer.json` for hånd uten at brukeren ber om det.
 - Repoet er åpent: turfølge og bilder skal ikke sendes dit (`tilOffentlig` i `js/logikk.js`).
 

@@ -25,6 +25,9 @@ test('alle filer i index.html, manifestet og fontene finnes', () => {
   filer.push(...JSON.parse(les('manifest.webmanifest')).icons.map((i) => i.src), ...[...(les('css/app.css') + les('css/skins.css')).matchAll(/\.\.\/(fonts\/[^)]+)/g)].map((m) => m[1]));
   for (const f of filer) assert.ok(existsSync(new URL(f, rot)), f);
 });
+test('service workeren lagrer alle skriptene', () => {
+  for (const f of readdirSync(new URL('js/', rot))) assert.ok(les('sw.js').includes(`'${f.replace('.js', '')}'`), f);
+});
 test('navn, versjon og (i)-knapp øverst til venstre', () => {
   assert.match(les('index.html'), /class="ai-row">[\s\S]*?Topp<em>Sanker<\/em><span class="ai-ver" id="versionTop">[\s\S]*?id="aiBtn"/);
 });

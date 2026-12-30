@@ -1,5 +1,13 @@
 # Endringslogg – ToppSanker
 
+## [1.9.0] - 2026-12-30
+- Ny fane «Lister» med fremgang: høyeste topp i hver kommune (Kartverkets liste), ti høyeste i valgt kommune og egne lister.
+- «Vil gå»: lilla stjerne på kartet, først i Forslag, og tas bort når turen logges.
+- Forslag kan hente topper fra en liste, og avstanden kan være 40 km eller hele Agder.
+- Kartet kan vise bare Vil gå eller én liste.
+- Fem kommunetopper som manglet er lagt til, og kommunetoppene har målt høyde fra Kartverket.
+- Lister og Vil gå lagres i `data/turer.json` sammen med turene.
+
 ## [1.8.0] – 2026-12-29
 - Velg mellom fem symboler for topper og fem for utsiktspunkter, under paletten. Valget huskes på enheten.
 - GPS-krysset dreier og sender ut en ring mens appen leter etter posisjonen.
