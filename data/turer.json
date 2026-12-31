@@ -19,6 +19,25 @@
    "stigning": 200,
    "notat": "Julaften",
    "endret": 1798485735732
+  },
+  {
+   "id": "tmybgco74b0hi8",
+   "topp": {
+    "id": "on3439796670",
+    "navn": "Gråmannen",
+    "kat": "t",
+    "lat": 58.15963,
+    "lon": 7.91113,
+    "moh": 207,
+    "ca": false,
+    "kommune": "Kristiansand"
+   },
+   "dato": "2026-12-31",
+   "terning": 3,
+   "km": 3,
+   "stigning": 200,
+   "notat": "Regn, tåke og is",
+   "endret": 1798714802560
   }
  ],
  "punkter": [
@@ -32,5 +51,7 @@
    "ca": false,
    "endret": 1798363486326
   }
- ]
+ ],
+ "lister": [],
+ "merker": []
 }
