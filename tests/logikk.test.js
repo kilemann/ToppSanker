@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { lesTopper, tomData, VIL, kobleLister, leggTil, slettIder, avstand, naermeste, sok, kobleTurer, flett, tilOffentlig, gyldigData, statistikk, tilBase64, fraBase64, foreslaa, retning, SYMBOL, finnSymbol } from '../js/logikk.js';
+import { grupper, finnHurtig, ryddKladd, lagreFelles, lesTopper, tomData, VIL, kobleLister, leggTil, slettIder, avstand, naermeste, sok, kobleTurer, flett, tilOffentlig, gyldigData, statistikk, tilBase64, fraBase64, foreslaa, retning, SYMBOL, finnSymbol } from '../js/logikk.js';
 import { synk } from '../js/github.js';
 import { KOMMUNETOPPER, medKommunetopper, hoyesteI } from '../js/lister.js';
 
@@ -138,4 +138,37 @@ test('forslag: vil gå først, og bare fra lista når den er valgt', () => {
   assert.deepEqual(r({ bare: new Set(['c', 'a']) }), ['a', 'c']);
   assert.deepEqual(r({ bare: new Set(['c', 'a']) }, new Map([['a', [1]]])), ['c']);
   assert.ok(r({ onsker: new Set(['a']) }, new Map([['a', [1]]])).includes('a'), 'vil gå igjen');
+});
+
+/* ---------- Tur med flere topper ---------- */
+const felt = (mer) => ({ navn: '', dato: '2027-01-01', km: 8, stigning: 300, notat: '', med: 'Ola', ...mer });
+test('tur med flere topper teller som én tur, og lengden telles én gang', () => {
+  const d = lagreFelles({ ...tomData(), turer: [tur('x', P[0], '2026-05-01', { km: 2 })] }, 'f1', felt(), [{ id: 't1', p: P[0], terning: 5 }, { id: 't2', p: P[1] }], 5);
+  const g = grupper(d.turer, d.felles), s = statistikk(d.turer, P, d.felles);
+  assert.deepEqual(g.map((x) => [x.id, x.turer.length, x.km]), [['f1', 2, 8], ['x', 1, 2]]);
+  assert.equal(s.turer, 2); assert.equal(s.topper, 2); assert.equal(s.km, 10); assert.equal(s.maaneder[0], 1); assert.deepEqual(s.aarliste, [[2026, 1], [2027, 1]]);
+  assert.ok(gyldigData(d)); assert.ok(gyldigData(tilOffentlig(d))); assert.ok(!JSON.stringify(tilOffentlig(d)).includes('Ola'));
+});
+test('fullføring av hurtigtur: bytt topp, gi navn, slett topp og rydd kladd', () => {
+  const k = (id) => ({ id, navn: 'Ukjent punkt', kat: 't', lat: 58.3, lon: 8, moh: null, kladd: true, endret: 1 });
+  const h = (id, p, nr) => tur(id, p, '2027-01-01', { felles: 'f1', nr, kladd: true, pos: { lat: 58.20001, lon: 8, m: 9 } });
+  const d = { ...tomData(), punkter: [k('e1'), k('e2')], turer: [h('t1', P[0], 1), h('t2', k('e1'), 2), h('t3', k('e2'), 3), h('t4', P[2], 4)] };
+  assert.ok(grupper(d.turer)[0].kladd);
+  assert.ok(!JSON.stringify(tilOffentlig(d)).includes('58.20001'), 'nøyaktig posisjon er privat');
+  const n = lagreFelles(d, 'f1', felt(), [{ id: 't1', p: P[0] }, { id: 't2', p: P[1] }, { id: 't3', p: { ...k('e2'), navn: 'Nyheia', moh: 210 } }], 9);
+  const lev = n.turer.filter((t) => !t.slettet);
+  assert.deepEqual(lev.map((t) => t.topp.navn), ['Storefjell', 'Åsnuten', 'Nyheia']); assert.ok(lev.every((t) => !t.kladd && t.pos));
+  assert.ok(n.turer.find((t) => t.id === 't4').slettet); assert.ok(n.punkter.find((p) => p.id === 'e1').slettet);
+  const e2 = n.punkter.find((p) => p.id === 'e2'); assert.equal(e2.navn, 'Nyheia'); assert.equal(e2.kladd, undefined);
+  assert.equal(flett(n, d).turer.filter((t) => !t.slettet).length, 3, 'gammel utgave fra GitHub vinner ikke');
+  // én topp igjen blir en vanlig tur, ingen igjen sletter alt
+  const en = lagreFelles(n, 'f1', felt({ notat: 'Løp' }), [{ id: 't1', p: P[0], notat: 'Tåke' }], 10), t1 = en.turer.find((t) => t.id === 't1');
+  assert.equal(t1.felles, undefined); assert.equal(t1.km, 8); assert.equal(t1.notat, 'Løp\nTåke'); assert.ok(en.felles[0].slettet);
+  assert.equal(grupper(lagreFelles(n, 'f1', felt(), [], 11).turer).length, 0);
+});
+test('hurtiglogg velger nærmeste topp innen 150 m, mer ved dårlig posisjon', () => {
+  assert.equal(finnHurtig({ lat: 58.2002, lon: 8, m: 8 }, P).p.id, 'a');
+  assert.equal(finnHurtig({ lat: 58.198, lon: 8, m: 8 }, P), null);
+  assert.equal(finnHurtig({ lat: 58.198, lon: 8, m: 900 }, P).p.id, 'a');
+  assert.equal(finnHurtig({ lat: 58.196, lon: 8, m: 900 }, P), null);
 });

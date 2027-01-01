@@ -171,3 +171,25 @@ form.boks > label, .felt { display: flex; flex-direction: column; gap: 5px; font
 #faneLister h2 { margin-bottom: 14px; }
 .listelinje { display: flex; align-items: center; border-bottom: 1px solid var(--strek); } .listelinje .valg { border: 0; padding-inline: 0; min-width: 0; } .listelinje .kryss { margin: 0 -8px 0 0; color: var(--dempet); }
 .kryssrad { display: flex; align-items: center; gap: 14px; min-height: 50px; border-bottom: 1px solid var(--strek); overflow-wrap: anywhere; } .boks .kryssrad input { width: 22px; height: 22px; min-height: 0; flex: none; accent-color: var(--mane); }
+
+/* Hurtiglogg og tur med flere topper */
+#bunnrad { position: absolute; inset: auto 12px 20px; z-index: 500; display: grid; grid-template-columns: auto auto; justify-content: center; gap: 10px; pointer-events: none; } #bunnrad > * { pointer-events: auto; }
+#bunnrad .hoved { position: static; transform: none; padding-inline: 18px; font-size: 1.0625rem; } #bunnrad .lyn { display: flex; align-items: center; justify-content: center; gap: 7px; background: var(--gran); color: var(--paa-gran); }
+#bunnrad .lyn svg { width: 20px; height: 20px; fill: currentColor; flex: none; }
+#bunnrad.bred { grid-template-columns: minmax(0, 480px); } #bunnrad.bred .lyn { min-height: 62px; font-size: 1.2rem; }
+#hurtigBar { display: flex; align-items: center; gap: 14px; padding: 8px 8px 8px 14px; border-radius: 12px; border: 1px solid var(--strek); background: var(--flate); box-shadow: 0 2px 10px rgba(0,0,0,.25); }
+#hurtigInfo { flex: 1; min-width: 0; margin: 0; } #hurtigInfo b, #hurtigInfo span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #hurtigInfo span { color: var(--dempet); font-size: .875rem; }
+.paagaar .rund { bottom: 172px; } .paagaar .pluss { bottom: 230px; }
+.faner .prikk svg { overflow: visible; } .faner .prikk { position: relative; } .faner .prikk::after { content: ''; position: absolute; top: 7px; left: calc(50% + 11px); width: 9px; height: 9px; border-radius: 50%; background: var(--rod); }
+#tDelAv { display: none; } .del-av #tDelAv { display: block; } .del-av > label:has(#tDato), .del-av > .to, .del-av > label:has(#tMed) { display: none; }
+.nytur { margin: 0 0 14px; }
+.gruppe { padding: 12px 0 8px; border-bottom: 1px solid var(--strek); } .gruppe:last-child { border-bottom: 0; } .gruppe .valg { border: 0; min-height: 48px; } .gruppe .rad { gap: 4px 24px; align-items: center; }
+.gruppehode > * { display: block; overflow-wrap: anywhere; } .gruppehode b { font-weight: 600; font-size: 1.0625rem; } .gruppehode small { color: var(--dempet); font-size: .875rem; }
+.medlem { border-bottom: 1px solid var(--strek); font-weight: 400; } .medlem > :not(summary) { margin: 0 0 12px; } .medlem > label { display: flex; flex-direction: column; gap: 5px; font-weight: 600; font-size: .9375rem; }
+.medlem summary { display: flex; align-items: center; gap: 12px; min-height: 54px; cursor: pointer; list-style: none; } .medlem summary::-webkit-details-marker { display: none; }
+.medlem summary > span:not(.kast) { flex: 1; min-width: 0; } .medlem summary b, .medlem summary small { display: block; overflow-wrap: anywhere; } .medlem summary b { font-weight: 600; font-size: 1rem; } .medlem summary small { color: var(--dempet); }
+.medlem summary::after { content: ''; width: 9px; height: 9px; margin: 0 6px 4px 0; border: solid var(--dempet); border-width: 0 2px 2px 0; transform: rotate(45deg); flex: none; } .medlem[open] summary::after { transform: rotate(-135deg); margin-bottom: -4px; }
+.bytt > span { font-weight: 600; font-size: .9375rem; } .bytt .valg, #ftTreff .valg { padding-inline: 0; min-height: 48px; }
+#ftTreff:empty { display: none; } #ftTreff { margin-top: -8px; }
+@media (max-width: 359px) { #bunnrad { inset-inline: 8px; gap: 8px; } #bunnrad .hoved { padding-inline: 10px; font-size: 1rem; } }
+body:has(#faneKart.paagaar:not([hidden])) .melding { bottom: calc(var(--nav-h) + 178px); }

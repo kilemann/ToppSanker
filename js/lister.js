@@ -1,6 +1,6 @@
 // Ferdige samlelister. Kommunetoppene er fra Kartverkets liste «Høyeste fjelltopp i kommunen» (utgave 1601-2024),
 // regnet om fra UTM 32 til WGS84. Valle og Sirdal deler Urdalsknuten. Høgsteinsheia og Solhomfjell øst er punkter på kommunegrensa.
-import { avstand, naermeste } from './logikk.js?v=1.9.0';
+import { avstand, naermeste } from './logikk.js?v=1.10.0';
 
 // [kommune, navn, moh, lat, lon]
 export const KOMMUNETOPPER = [

@@ -9,6 +9,9 @@
   "background_color": "#17433A",
   "theme_color": "#17433A",
   "lang": "nb",
+  "shortcuts": [
+    { "name": "Hurtiglogg", "description": "Logg toppen du er på med en gang", "url": "./?hurtig=1", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" }] }
+  ],
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },

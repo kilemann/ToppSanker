@@ -96,6 +96,55 @@ export function kobleTurer(turer, punkter) {
   return { perTopp, ekstra };
 }
 
+/* ---------- Tur med flere topper ---------- */
+// Hver topp har sin egen post i data.turer. Poster med samme felles-id er én tur, i rekkefølgen nr.
+// data.felles har det som gjelder hele turen: { id, navn, km, stigning, notat, med }.
+// Hurtiglogging lager poster med kladd: true, og punkter med kladd: true der ingen kjent topp er nær.
+
+/** Turene, nyeste først: { id, felles (null for vanlige turer), turer, dato, km, stigning, kladd }. */
+export function grupper(turer, felles = []) {
+  const perId = new Map(levende(felles).map((f) => [f.id, f])), m = new Map();
+  for (const t of levende(turer)) { const id = t.felles || t.id; if (!m.has(id)) m.set(id, []); m.get(id).push(t); }
+  return [...m].map(([id, l]) => {
+    l.sort((a, b) => (a.nr || 0) - (b.nr || 0));
+    const f = l[0].felles ? perId.get(id) || { id } : null;
+    const sum = (felt) => { const v = [...l, f || {}].map((x) => x[felt]).filter((x) => x != null); return v.length ? v.reduce((a, b) => a + b, 0) : null; };
+    return { id, felles: f, turer: l, dato: l[0].dato, endret: Math.max(...l.map((t) => t.endret || 0)), km: sum('km'), stigning: sum('stigning'), kladd: l.some((t) => t.kladd) };
+  }).sort((a, b) => b.dato.localeCompare(a.dato) || b.endret - a.endret);
+}
+
+/** Toppen du står på ved hurtiglogging: nærmeste innen 150 m, eller litt lenger når posisjonen er unøyaktig. */
+export const finnHurtig = (pos, punkter) => naermeste(pos, punkter, Math.max(150, Math.min(300, pos.m || 0)), 1)[0] || null;
+
+/** Fjerner punkter fra hurtiglogging som ingen tur bruker lenger. */
+export function ryddKladd(d, naa = Date.now()) {
+  const brukt = new Set(levende(d.turer).map((t) => t.topp.id));
+  return { ...d, punkter: slettIder(d.punkter, levende(d.punkter).filter((p) => p.kladd && !brukt.has(p.id)).map((p) => p.id), naa) };
+}
+
+/**
+ * Lagrer en tur med flere topper. medlemmer: [{ id, p, terning, notat, pos }] i rekkefølge.
+ * Topper som var på turen og ikke er med lenger, slettes. Med bare én topp blir det en vanlig tur.
+ */
+export function lagreFelles(d, id, felt, medlemmer, naa = Date.now()) {
+  const gamle = new Map(levende(d.turer).map((t) => [t.id, t])), { navn, dato, km, stigning, notat, med } = felt, en = medlemmer.length === 1;
+  const nye = medlemmer.map((m, i) => {
+    const { kladd, felles, nr, ...g } = gamle.get(m.id) || {};
+    const t = { ...g, id: m.id, topp: g.topp?.id === m.p.id && !m.p.kladd ? g.topp : avtrykk(m.p), dato, terning: m.terning || null, notat: m.notat || '', endret: naa };
+    if (m.pos) t.pos = m.pos;
+    return en ? { ...t, km, stigning, med, notat: [navn, notat, m.notat].filter(Boolean).join('\n') } : { ...t, km: null, stigning: null, med: '', felles: id, nr: i + 1 };
+  });
+  const ider = new Set(nye.map((t) => t.id)), borte = [...gamle.values()].filter((t) => t.felles === id && !ider.has(t.id)).map((t) => t.id);
+  const endret = new Map(medlemmer.filter((m) => m.p.kladd).map((m) => [m.p.id, m.p]));
+  const gruppe = (d.felles || []).filter((f) => f.id !== id), fantes = gruppe.length !== (d.felles || []).length;
+  return ryddKladd({
+    ...d,
+    turer: [...slettIder(d.turer.filter((t) => !ider.has(t.id)), borte, naa), ...nye],
+    punkter: d.punkter.map((p) => { const n = endret.get(p.id); if (!n || p.slettet) return p; const { kladd, ...r } = p; return { ...r, navn: n.navn, kat: n.kat, moh: n.moh ?? null, endret: naa }; }),
+    felles: nye.length > 1 ? [...gruppe, { id, navn, km, stigning, notat, med, endret: naa }] : fantes ? [...gruppe, { id, slettet: true, endret: naa }] : gruppe,
+  }, naa);
+}
+
 /* ---------- Lister ---------- */
 // data.lister: egne lister { id, navn }. data.merker: en topp på en liste { id, liste, topp }. Lista VIL er «Vil gå».
 export const VIL = 'vil';
@@ -118,18 +167,19 @@ export const leggTil = (merker, liste, p, naa = Date.now()) => {
 export const slettIder = (liste, ider, naa = Date.now()) => liste.map((x) => (ider.includes(x.id) ? { id: x.id, slettet: true, endret: naa } : x));
 
 /* ---------- Lagring og fletting ---------- */
-export const tomData = () => ({ versjon: 1, turer: [], punkter: [], lister: [], merker: [] });
+export const tomData = () => ({ versjon: 1, turer: [], punkter: [], lister: [], merker: [], felles: [] });
 export function gyldigData(d) {
   return !!d && Array.isArray(d.turer) && Array.isArray(d.punkter)
     && d.turer.every((t) => t && typeof t.id === 'string' && (t.slettet || (/^\d{4}-\d\d-\d\d$/.test(t.dato) && t.topp && typeof t.topp.id === 'string' && Number.isFinite(t.topp.lat) && Number.isFinite(t.topp.lon))))
     && d.punkter.every((p) => p && typeof p.id === 'string' && (p.slettet || (Number.isFinite(p.lat) && Number.isFinite(p.lon))))
-    // Data fra før 1.9.0 har ikke lister
+    // Data fra før 1.9.0 har ikke lister, og før 1.10.0 ikke felles
+    && (d.felles === undefined || (Array.isArray(d.felles) && d.felles.every((f) => f && typeof f.id === 'string')))
     && (d.lister === undefined || (Array.isArray(d.lister) && d.lister.every((l) => l && typeof l.id === 'string' && (l.slettet || typeof l.navn === 'string'))))
     && (d.merker === undefined || (Array.isArray(d.merker) && d.merker.every((m) => m && typeof m.id === 'string' && (m.slettet || (typeof m.liste === 'string' && m.topp && typeof m.topp.id === 'string' && Number.isFinite(m.topp.lat) && Number.isFinite(m.topp.lon))))));
 }
 
-const PRIVAT = ['med', 'bilder'];
-/** Det som skrives til GitHub: uten turfølge og bilder, og bare id for slettede. */
+const PRIVAT = ['med', 'bilder', 'pos'];
+/** Det som skrives til GitHub: uten turfølge, bilder og nøyaktig posisjon, og bare id for slettede. */
 export function tilOffentlig(d) {
   const rens = (x) => {
     if (x.slettet) return { id: x.id, slettet: true, endret: x.endret };
@@ -138,7 +188,7 @@ export function tilOffentlig(d) {
     return y;
   };
   const sorter = (l = []) => l.map(rens).sort((a, b) => (a.id < b.id ? -1 : 1));
-  return { versjon: 1, turer: sorter(d.turer), punkter: sorter(d.punkter), lister: sorter(d.lister), merker: sorter(d.merker) };
+  return { versjon: 1, turer: sorter(d.turer), punkter: sorter(d.punkter), lister: sorter(d.lister), merker: sorter(d.merker), felles: sorter(d.felles) };
 }
 
 /** Fletter to datasett per id. Sist endret vinner. Private felt beholdes hvis den andre siden mangler dem. */
@@ -155,15 +205,15 @@ export function flett(lokal, annen) {
     }
     return [...m.values()];
   };
-  return { versjon: 1, turer: en(lokal.turer, annen.turer), punkter: en(lokal.punkter, annen.punkter), lister: en(lokal.lister, annen.lister), merker: en(lokal.merker, annen.merker) };
+  return { versjon: 1, turer: en(lokal.turer, annen.turer), punkter: en(lokal.punkter, annen.punkter), lister: en(lokal.lister, annen.lister), merker: en(lokal.merker, annen.merker), felles: en(lokal.felles, annen.felles) };
 }
 
 /* ---------- Statistikk ---------- */
-export function statistikk(turer, punkter) {
+export function statistikk(turer, punkter, felles = []) {
   const { perTopp, ekstra } = kobleTurer(turer, punkter);
   const alle = new Map([...punkter, ...ekstra].map((p) => [p.id, p]));
   const besokt = [...perTopp].map(([id, l]) => ({ p: alle.get(id), n: l.length, siste: l[0].dato }));
-  const lev = levende(turer);
+  const lev = grupper(turer, felles); // en tur med flere topper teller som én tur
   const perAar = new Map();
   for (const t of lev) perAar.set(t.dato.slice(0, 4), (perAar.get(t.dato.slice(0, 4)) || 0) + 1);
   const aar = [...perAar.keys()].map(Number);

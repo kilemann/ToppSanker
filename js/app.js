@@ -1,14 +1,14 @@
-import { VERSION } from './version.js?v=1.9.0';
+import { VERSION } from './version.js?v=1.10.0';
 import {
-  esc, KAT, avstandTekst, hoydeTekst, navnFor, lesTopper, naermeste, sok, levende, nyId, iDag, datoTekst, avtrykk,
+  esc, KAT, avstand, avstandTekst, hoydeTekst, navnFor, lesTopper, naermeste, sok, levende, nyId, iDag, datoTekst, avtrykk,
   kobleTurer, gyldigData, flett, statistikk, vardeSvg, terningSvg, SYMBOL, KATFARGE, finnSymbol, symbolSvg, FIGURER, figurSvg, foreslaa, retning,
-  VIL, kobleLister, leggTil, slettIder, STJERNE, VILFARGE, stjerneSvg,
-} from './logikk.js?v=1.9.0';
-import * as lager from './lager.js?v=1.9.0';
-import { KOMMUNETOPPER, medKommunetopper, hoyesteI } from './lister.js?v=1.9.0';
-import { SKINS, finnSkin } from './skins.js?v=1.9.0';
-import { lagDelebilde } from './del.js?v=1.9.0';
-import { synk, sjekkNokkel } from './github.js?v=1.9.0';
+  grupper, finnHurtig, ryddKladd, lagreFelles, VIL, kobleLister, leggTil, slettIder, STJERNE, VILFARGE, stjerneSvg,
+} from './logikk.js?v=1.10.0';
+import * as lager from './lager.js?v=1.10.0';
+import { KOMMUNETOPPER, medKommunetopper, hoyesteI } from './lister.js?v=1.10.0';
+import { SKINS, finnSkin } from './skins.js?v=1.10.0';
+import { lagDelebilde } from './del.js?v=1.10.0';
+import { synk, sjekkNokkel } from './github.js?v=1.10.0';
 
 const $ = (id) => document.getElementById(id);
 // 1.0.0 er WMTS-versjonen hos Kartverket, ikke appens versjon
@@ -51,6 +51,7 @@ addEventListener('popstate', (e) => {
     if (id === 'turDialog') ryddBilder();
     if (id === 'delDialog') ryddDeling();
     if (id === 'plasser') plasserFerdig();
+    if (id === 'fellesDialog') fskjema = null;
     fokus?.focus?.({ preventScroll: true });
   }
   lukket.forEach((f) => f()); lukket = [];
@@ -165,7 +166,7 @@ function regnUt() {
   perTopp = pt;
 }
 function oppdater() {
-  regnUt(); visListevalg(); tegnKart();
+  regnUt(); visListevalg(); visHurtig(); tegnKart();
   if (valgt) { if (perId.has(valgt)) tegnArk(); else lukk(); }
   if (visFane === 'Forslag') tegnForslag();
   if (visFane === 'Lister') tegnLister();
@@ -257,6 +258,11 @@ const stiTekst = (p) => (p.sti == null ? '' : p.sti ? 'Sti i nærheten' : 'Ingen
 const veiHtml = (p) => `<a class="lenke" href="https://www.google.com/maps/dir/?api=1&amp;destination=${p.lat},${p.lon}" target="_blank" rel="noopener">Veibeskrivelse</a>`;
 const nb = (x, d = 0) => x.toLocaleString('nb-NO', { maximumFractionDigits: d });
 const maalTekst = (t) => [t.km != null ? `${nb(t.km, 1)} km` : '', t.stigning != null ? `${nb(t.stigning)} m stigning` : ''].filter(Boolean).join(', ');
+/** «Del av Romjulsløp: 3 topper, 12 km». */
+function fellesTekst(id) {
+  const g = grupper(data.turer, data.felles).find((x) => x.id === id);
+  return `Del av ${esc(g.felles.navn || 'en tur')}: ${[`${g.turer.length} ${g.turer.length === 1 ? 'topp' : 'topper'}`, maalTekst(g)].filter(Boolean).join(', ')}`;
+}
 let arkBilder = [];
 function tegnArk() {
   merkValgt();
@@ -269,9 +275,9 @@ function tegnArk() {
     ${p.egen ? `<div class="rad egenrad"><button type="button" class="lenke" data-endrepunkt>Rediger punkt</button><button type="button" class="lenke" data-flyttpunkt>Flytt</button>${turer.length ? '' : '<button type="button" class="lenke fare" data-slettpunkt>Slett punkt</button>'}</div>` : ''}
     ${turer.length ? '<h3>' + (turer.length === 1 ? '1 tur' : turer.length + ' turer') + '</h3>' : ''}
     ${turer.map((t) => `<div class="tur"><div class="turhode"><span>${datoTekst(t.dato)}</span>${kastHtml(t.terning)}</div>
-      ${maalTekst(t) ? `<p class="liten">${maalTekst(t)}</p>` : ''}${t.notat ? `<p>${esc(t.notat)}</p>` : ''}${t.med ? `<p class="liten">Med: ${esc(t.med)}</p>` : ''}
+      ${t.felles ? `<p class="liten">${fellesTekst(t.felles)}</p>` : maalTekst(t) ? `<p class="liten">${maalTekst(t)}</p>` : ''}${t.notat ? `<p>${esc(t.notat)}</p>` : ''}${t.med ? `<p class="liten">Med: ${esc(t.med)}</p>` : ''}
       <div class="bilder" data-bilder="${esc(t.id)}"></div>
-      <div class="rad"><button type="button" class="lenke" data-del="${esc(t.id)}">Del</button><button type="button" class="lenke" data-rediger="${esc(t.id)}">Rediger</button><button type="button" class="lenke fare" data-slett="${esc(t.id)}">Slett</button></div></div>`).join('')}`;
+      <div class="rad"><button type="button" class="lenke" data-del="${esc(t.id)}">Del</button><button type="button" class="lenke" data-rediger="${esc(t.id)}">Rediger</button><button type="button" class="lenke" data-felles="${esc(t.id)}">${t.felles ? 'Hele turen' : 'Flere topper'}</button><button type="button" class="lenke fare" data-slett="${esc(t.id)}">Slett</button></div></div>`).join('')}`;
   arkBilder.forEach((u) => URL.revokeObjectURL(u)); arkBilder = [];
   for (const el of $('ark').querySelectorAll('[data-bilder]')) {
     lager.bilderFor(el.dataset.bilder).then((l) => {
@@ -290,6 +296,7 @@ $('ark').addEventListener('click', async (e) => {
   if ('tilliste' in b.dataset) { tegnVelg(); apne('velgDialog'); }
   if (b.dataset.del) apneDeling(perId.get(valgt), data.turer.find((t) => t.id === b.dataset.del));
   if (b.dataset.rediger) apneTur(perId.get(valgt), data.turer.find((t) => t.id === b.dataset.rediger));
+  if (b.dataset.felles) apneFelles(data.turer.find((t) => t.id === b.dataset.felles));
   if (b.dataset.slett && confirm('Slette denne turen? Bildene fra turen slettes også.')) {
     const id = b.dataset.slett;
     if (lagre({ ...data, turer: data.turer.map((t) => (t.id === id ? { id, slettet: true, endret: Date.now() } : t)) }, `Slettet tur: ${navnFor(perId.get(valgt))}`)) {
@@ -321,6 +328,8 @@ function apneTur(topp, tur = null) {
   $('tKm').value = tur?.km ?? ''; $('tStigning').value = tur?.stigning ?? '';
   $('tNotat').value = tur?.notat || ''; $('tMed').value = tur?.med || '';
   for (const r of document.getElementsByName('terning')) r.checked = Number(r.value) === tur?.terning;
+  // Dato, lengde og turfølge hører til hele turen når den har flere topper
+  $('turSkjema').classList.toggle('del-av', !!tur?.felles);
   $('tFil').value = ''; $('tLagre').disabled = false; tegnSkjemaBilder();
   apne('turDialog'); $('turSkjema').scrollTop = 0;
   if (tur) lager.bilderFor(tur.id).then((l) => { if (skjema === mitt) { mitt.gamle = l.map((b) => ({ ...b, url: URL.createObjectURL(b.blob) })); tegnSkjemaBilder(); } }).catch(() => {});
@@ -350,6 +359,7 @@ $('tFil').addEventListener('change', async (e) => {
   }
   $('tLagre').disabled = false; e.target.value = '';
 });
+const oppfylt = (id, dato) => (paaListe.get(VIL)?.get(id) || []).filter((m) => !perTopp.has(id) || dato >= iDag(new Date(m.endret)));
 $('turSkjema').addEventListener('submit', async (e) => {
   e.preventDefault();
   if (!skjema || $('tLagre').disabled) return;
@@ -357,14 +367,15 @@ $('turSkjema').addEventListener('submit', async (e) => {
   const s = skjema, id = s.tur?.id || 't' + nyId();
   const terning = Number(document.querySelector('[name=terning]:checked')?.value) || null;
   const tall = (el) => (el.value === '' ? null : Number(el.value));
-  const tur = { id, topp: s.tur?.topp || avtrykk(s.topp), dato: $('tDato').value, terning, km: tall($('tKm')), stigning: tall($('tStigning')), notat: $('tNotat').value.trim(), med: $('tMed').value.trim(), endret: Date.now() };
+  const { kladd, ...gammel } = s.tur || {};
+  const tur = { ...gammel, id, topp: s.tur?.topp || avtrykk(s.topp), dato: $('tDato').value, terning, km: tall($('tKm')), stigning: tall($('tStigning')), notat: $('tNotat').value.trim(), med: $('tMed').value.trim(), endret: Date.now() };
   let bildeFeil = false;
   try {
     for (const b of s.nye) await lager.lagreBilde({ id: 'b' + nyId(), tur: id, blob: b.blob });
     for (const b of s.fjernet) await lager.slettBilde(b);
   } catch { bildeFeil = true; }
   // Ønsket er oppfylt når turen er gått. En eldre tur på en topp du vil tilbake til, rører ikke lista
-  const onske = s.tur ? [] : (paaListe.get(VIL)?.get(s.topp.id) || []).filter((m) => !perTopp.has(s.topp.id) || tur.dato >= iDag(new Date(m.endret)));
+  const onske = s.tur ? [] : oppfylt(s.topp.id, tur.dato);
   const ok = lagre({ ...data, merker: slettIder(data.merker, onske.map((m) => m.id)), turer: s.tur ? data.turer.map((t) => (t.id === id ? tur : t)) : [...data.turer, tur] }, `Tur: ${navnFor(s.topp)} ${tur.dato}`);
   if (!ok) { $('tLagre').disabled = false; return; }
   const iArk = stabel.some((x) => x.id === 'ark');
@@ -377,12 +388,12 @@ $('turSkjema').addEventListener('submit', async (e) => {
 /* ---------- Deling ---------- */
 let deling = null; // { topp, tur, kilder: [{ blob, url }], valgt: indeks eller -1 for tegnet fjell, fil, url, nr }
 function ryddDeling() { if (deling) { deling.kilder.forEach((k) => URL.revokeObjectURL(k.url)); if (deling.url) URL.revokeObjectURL(deling.url); } deling = null; $('delBilde').removeAttribute('src'); }
-async function apneDeling(topp, tur) {
-  const d = deling = { topp, tur, kilder: [], valgt: -1, fil: null, url: '', nr: 0 };
+async function apneDeling(topp, tur, { linje = '', ider = [tur.id] } = {}) {
+  const d = deling = { topp, tur, linje, kilder: [], valgt: -1, fil: null, url: '', nr: 0 };
   $('delTekst').value = (tur.notat || '').replace(/\s+/g, ' ').slice(0, 160); $('delFil').value = '';
   $('delSend').disabled = $('delLast').disabled = true;
   apne('delDialog'); $('delSkjema').scrollTop = 0;
-  const l = await lager.bilderFor(tur.id).catch(() => []);
+  const l = (await Promise.all(ider.map((i) => lager.bilderFor(i).catch(() => [])))).flat();
   if (deling !== d) return;
   d.kilder = l.map((b) => ({ blob: b.blob, url: URL.createObjectURL(b.blob) }));
   if (d.kilder.length) d.valgt = 0;
@@ -396,7 +407,7 @@ async function tegnDeling() {
     .map(([i, h]) => `<button type="button" data-i="${i}" aria-pressed="${i === d.valgt}" aria-label="${i < 0 ? 'Tegnet fjell' : `Bilde ${i + 1}`}">${h}</button>`).join('');
   try {
     const blob = await lagDelebilde({
-      navn: d.topp.navn || naerNavn(d.topp), linje: [hoydeTekst(d.topp), d.topp.kommune].filter(Boolean).join(', '), dato: datoTekst(d.tur.dato),
+      navn: d.topp.navn || naerNavn(d.topp), linje: d.linje || [hoydeTekst(d.topp), d.topp.kommune].filter(Boolean).join(', '), dato: datoTekst(d.tur.dato),
       terning: d.tur.terning, tekst: $('delTekst').value.trim(), bilde: d.kilder[d.valgt]?.blob, format: $('delFormat').value,
     });
     if (deling !== d || nr !== d.nr) return;
@@ -442,7 +453,7 @@ function plasser(valg = {}) {
   }
   if (valg.p) kart.setView([valg.p.lat, valg.p.lon], Math.max(kart.getZoom(), 15), { animate: false });
   plasserHint();
-  $('toppBtn').hidden = $('nyBtn').hidden = $('posBtn').hidden = true;
+  $('bunnrad').hidden = $('nyBtn').hidden = $('posBtn').hidden = true;
   apne('plasser');
 }
 function plasserHint() {
@@ -452,7 +463,7 @@ function plasserHint() {
 }
 kart.on('zoomend', plasserHint);
 kart.on('move', () => sirkel?.setLatLng(kart.getCenter()));
-function plasserFerdig() { sirkel?.remove(); sirkel = null; $('toppBtn').hidden = $('nyBtn').hidden = $('posBtn').hidden = false; }
+function plasserFerdig() { sirkel?.remove(); sirkel = null; $('bunnrad').hidden = $('nyBtn').hidden = $('posBtn').hidden = false; }
 $('nyBtn').addEventListener('click', () => plasser());
 $('plasserOk').addEventListener('click', async () => {
   const m = kart.getCenter();
@@ -460,6 +471,10 @@ $('plasserOk').addEventListener('click', async () => {
   apnePunkt({ lat: m.lat, lon: m.lng }, { ...plasserValg, nyttSted: true });
 });
 
+async function finnHoyde({ lat, lon }) {
+  const r = await fetch(`https://ws.geonorge.no/hoydedata/v1/punkt?koordsys=4258&nord=${lat}&ost=${lon}`, { signal: AbortSignal.timeout(8000) });
+  return (await r.json()).punkter?.[0]?.z;
+}
 async function apnePunkt(pos, valg = {}) {
   if (stabel.at(-1)?.id === 'punktDialog') return;
   const { p } = valg;
@@ -473,8 +488,7 @@ async function apnePunkt(pos, valg = {}) {
   apne('punktDialog'); if (!p) $('pNavn').focus();
   if (!hentHoyde) return;
   try {
-    const r = await fetch(`https://ws.geonorge.no/hoydedata/v1/punkt?koordsys=4258&nord=${min.lat}&ost=${min.lon}`, { signal: AbortSignal.timeout(8000) });
-    const z = (await r.json()).punkter?.[0]?.z;
+    const z = await finnHoyde(min);
     if (nyPos !== min) return;
     if (z == null) throw new Error();
     if (!$('pMoh').value) $('pMoh').value = Math.round(z);
@@ -550,6 +564,126 @@ $('gpsInnhold').addEventListener('click', (e) => {
   if (b?.dataset.id) apneTur(perId.get(b.dataset.id));
   if (b && 'ny' in b.dataset) apnePunkt(sistePos);
 });
+
+/* ---------- Hurtiglogg ---------- */
+// Turen som pågår huskes på enheten, så den overlever at appen lukkes. Etter seks timer uten logging er den over.
+const HURTIG = 'toppsanker.hurtig';
+function settHurtig(h) { try { if (h) localStorage.setItem(HURTIG, JSON.stringify(h)); else localStorage.removeItem(HURTIG); } catch { /* da blir neste logging en ny tur */ } }
+function hurtigtur() {
+  let h; try { h = JSON.parse(localStorage.getItem(HURTIG)); } catch { /* ingen */ }
+  if (!h || Date.now() - h.sist > 6 * 3600e3) return null;
+  return grupper(data.turer, data.felles).find((g) => g.id === h.id) || null;
+}
+let hurtigLeter = false;
+function visHurtig() {
+  const g = hurtigtur();
+  $('hurtigBar').hidden = !g; $('toppBtn').hidden = !!g;
+  $('bunnrad').classList.toggle('bred', !!g); $('faneKart').classList.toggle('paagaar', !!g);
+  $('hurtigTekst').textContent = hurtigLeter ? 'Finner deg …' : g ? 'Logg neste' : 'Hurtiglogg';
+  $('hurtigBtn').disabled = hurtigLeter;
+  if (g) $('hurtigInfo').innerHTML = `<b>${g.turer.length} ${g.turer.length === 1 ? 'topp' : 'topper'}</b><span>Sist: ${esc(navnFor(toppFor().get(g.turer.at(-1).id)))}</span>`;
+  document.querySelector('[data-fane=Turer]').classList.toggle('prikk', grupper(data.turer, data.felles).some((x) => x.kladd && x.id !== g?.id));
+}
+const vibrer = (m) => { try { navigator.vibrate?.(m); } catch { /* ikke støttet */ } };
+async function hurtiglogg() {
+  if (hurtigLeter) return;
+  if (!grunnlag.length) { meld('Toppene er ikke lastet ennå. Prøv igjen om litt.'); return; }
+  hurtigLeter = true; visHurtig();
+  try {
+    const pos = await finnPosisjon(), g = hurtigtur(), id = g?.id || 'f' + nyId(), topp = toppFor(), funn = finnHurtig(pos, punkter), naa = Date.now();
+    kart.setView([pos.lat, pos.lon], Math.max(kart.getZoom(), 14));
+    hurtigLeter = false;
+    if (funn && g?.turer.some((t) => topp.get(t.id).id === funn.p.id)) { meld(`${navnFor(funn.p)} er alt logget på denne turen.`, 5000); vibrer([80, 80, 80]); visHurtig(); return; }
+    const nr = Math.max(0, ...(g?.turer || []).map((t) => t.nr || 0)) + 1, rund = (x) => Math.round(x * 1e5) / 1e5;
+    const p = funn?.p || { id: 'e' + nyId(), navn: `Ukjent punkt ${nr}`, kat: 't', lat: rund(pos.lat), lon: rund(pos.lon), moh: null, ca: false, kladd: true, endret: naa };
+    const t = { id: 't' + nyId(), topp: avtrykk(p), dato: g?.dato || iDag(), terning: null, km: null, stigning: null, notat: '', med: '', felles: id, nr, kladd: true, pos: { lat: pos.lat, lon: pos.lon, m: Math.round(pos.m) }, endret: naa };
+    settHurtig({ id, sist: naa });
+    if (!lagre({ ...data, punkter: funn ? data.punkter : [...data.punkter, p], turer: [...data.turer, t] }, `Hurtiglogg: ${navnFor(p)}`)) { vibrer([80, 80, 80]); return; }
+    vibrer(250);
+    meld(funn ? `${navnFor(p)} er logget, ${avstandTekst(funn.m)} unna.` : 'Ingen kjent topp her. Stedet er logget, og du gir det navn etterpå.', 6000);
+    navigator.storage?.persist?.().catch(() => {});
+  } catch (e) { meld(e.message, 7000); vibrer([80, 80, 80]); } finally { hurtigLeter = false; visHurtig(); }
+}
+$('hurtigBtn').addEventListener('click', hurtiglogg);
+$('hurtigAngre').addEventListener('click', () => {
+  const t = hurtigtur()?.turer.at(-1);
+  if (t && lagre(ryddKladd({ ...data, turer: slettIder(data.turer, [t.id]) }), `Angret: ${navnFor(t.topp)}`)) meld(`${navnFor(t.topp)} er tatt bort.`);
+});
+$('hurtigFerdig').addEventListener('click', () => { const g = hurtigtur(); settHurtig(null); visHurtig(); if (g) apneFelles(g.turer[0]); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) visHurtig(); });
+
+/* ---------- Tur med flere topper ---------- */
+let fskjema = null; // { id, medlemmer: [{ id, p, terning, notat, pos, ny, apen }], fra: [id-ene turen hadde] }. Lagres først når skjemaet sendes.
+function apneFelles(tur = null) {
+  const g = tur && grupper(data.turer, data.felles).find((x) => x.turer.some((t) => t.id === tur.id)), topp = toppFor(), f = g?.felles || {};
+  const mitt = fskjema = { id: g?.felles ? g.id : 'f' + nyId(), fra: (g?.turer || []).map((t) => t.id),
+    medlemmer: (g?.turer || []).map((t) => { const p = topp.get(t.id); return { id: t.id, p: { ...p }, terning: t.terning, notat: t.notat, pos: t.pos, ny: !!t.kladd, apen: !!p.kladd }; }) };
+  $('fellesTittel').textContent = g?.kladd ? 'Fullfør turen' : g ? 'Tur med flere topper' : 'Ny tur med flere topper';
+  $('ftNavn').value = f.navn || ''; $('ftDato').max = iDag(); $('ftDato').value = g?.dato || iDag();
+  $('ftKm').value = g?.km ?? ''; $('ftStigning').value = g?.stigning ?? ''; $('ftNotat').value = f.notat || ''; $('ftMed').value = (g?.felles ? f.med : tur?.med) || '';
+  $('ftSok').value = ''; $('ftTreff').innerHTML = ''; $('ftSlett').hidden = !g?.felles;
+  tegnMedlemmer(); apne('fellesDialog'); $('fellesSkjema').scrollTop = 0;
+  for (const m of mitt.medlemmer) if (m.p.kladd && m.p.moh == null) finnHoyde(m.p).then((z) => { if (fskjema === mitt && z != null) { m.p.moh = Math.round(z); tegnMedlemmer(); } }).catch(() => {});
+}
+function tegnMedlemmer() {
+  const { medlemmer } = fskjema, med = new Set(medlemmer.map((m) => m.p.id));
+  $('ftMedlemmer').innerHTML = medlemmer.map((m, i) => {
+    const andre = m.pos ? naermeste(m.pos, punkter.filter((p) => !p.kladd && !med.has(p.id)), 1500, 4) : [];
+    const unna = m.pos ? avstand(m.pos, m.p) : 0;
+    return `<details class="medlem" data-i="${i}"${m.apen ? ' open' : ''}><summary>${symbol(m.p)}<span><b>${esc(navnFor(m.p))}</b><small>${esc([hoydeTekst(m.p), m.p.kladd ? 'gi stedet et navn' : unna > 20 ? `${avstandTekst(unna)} fra der du sto` : ''].filter(Boolean).join(', '))}</small></span>${kastHtml(m.terning)}</summary>
+      ${m.p.kladd ? `<div class="to"><label>Navn<input data-felt="navn" maxlength="80" value="${esc(m.p.navn)}"></label><label>Type<select data-felt="kat"><option value="t">Topp</option><option value="u"${m.p.kat === 'u' ? ' selected' : ''}>Utsiktspunkt</option></select></label></div>` : ''}
+      <fieldset class="terning"><legend>Terningkast</legend><div>${[1, 2, 3, 4, 5, 6].map((n) => `<label><input type="radio" name="ft${i}" data-felt="terning" value="${n}" aria-label="${n}"${m.terning === n ? ' checked' : ''}><span>${terningSvg(n)}</span></label>`).join('')}</div></fieldset>
+      <label>Notat om toppen<textarea data-felt="notat" rows="2" maxlength="1000">${esc(m.notat || '')}</textarea></label>
+      ${andre.length ? `<div class="bytt"><span>Feil topp? Bytt til:</span>${andre.map(({ p, m: a }) => `<button type="button" class="valg" data-bytt="${esc(p.id)}">${symbol(p)}<span><b>${esc(navnFor(p))}</b></span><em>${avstandTekst(a)}</em></button>`).join('')}</div>` : ''}
+      <button type="button" class="lenke fare" data-bort>Ta bort fra turen</button></details>`;
+  }).join('') || '<p class="liten">Søk opp toppene du var på, i den rekkefølgen du gikk.</p>';
+}
+const medlemFor = (e) => fskjema?.medlemmer[e.target.closest('.medlem')?.dataset.i];
+$('ftMedlemmer').addEventListener('toggle', (e) => { const m = medlemFor(e); if (m) m.apen = e.target.open; }, true);
+$('ftMedlemmer').addEventListener('input', (e) => {
+  const m = medlemFor(e), felt = e.target.dataset.felt, v = e.target.value;
+  if (!m || !felt) return;
+  if (felt === 'navn' || felt === 'kat') m.p[felt] = v; else m[felt] = felt === 'terning' ? Number(v) : v;
+});
+$('ftMedlemmer').addEventListener('click', (e) => {
+  const b = e.target.closest('button'), m = medlemFor(e);
+  if (!b || !m) return;
+  if (b.dataset.bytt) { m.p = { ...perId.get(b.dataset.bytt) }; m.ny = true; }
+  if ('bort' in b.dataset) fskjema.medlemmer = fskjema.medlemmer.filter((x) => x !== m);
+  tegnMedlemmer();
+});
+$('ftSok').addEventListener('input', () => {
+  const med = new Set(fskjema.medlemmer.map((m) => m.p.id));
+  $('ftTreff').innerHTML = sok(punkter.filter((p) => !med.has(p.id)), $('ftSok').value, 8).map((p) => `<button type="button" class="valg" data-id="${esc(p.id)}">${symbol(p)}<span><b>${esc(navnFor(p))}</b><small>${esc([p.kommune, hoydeTekst(p)].filter(Boolean).join(', '))}</small></span></button>`).join('')
+    || ($('ftSok').value.trim().length > 1 ? '<p class="liten">Ingen treff</p>' : '');
+});
+$('ftSok').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('ftTreff').querySelector('.valg')?.click(); } });
+$('ftTreff').addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  fskjema.medlemmer.push({ id: 't' + nyId(), p: { ...perId.get(b.dataset.id) }, terning: null, notat: '', ny: true });
+  $('ftSok').value = ''; $('ftTreff').innerHTML = ''; tegnMedlemmer(); $('ftSok').focus();
+});
+async function lagreTuren(medlemmer, melding) {
+  const s = fskjema, tall = (id) => ($(id).value === '' ? null : Number($(id).value)), dato = $('ftDato').value;
+  const felt = { navn: $('ftNavn').value.trim(), dato, km: tall('ftKm'), stigning: tall('ftStigning'), notat: $('ftNotat').value.trim(), med: $('ftMed').value.trim() };
+  const ider = new Set(medlemmer.map((m) => m.id)), borte = s.fra.filter((id) => !ider.has(id)), fraVil = medlemmer.filter((m) => m.ny).flatMap((m) => oppfylt(m.p.id, dato)).map((m) => m.id);
+  // En vanlig tur som får flere topper, har ikke felles-id ennå. Da må en topp som tas bort slettes her.
+  const ny = lagreFelles({ ...data, turer: slettIder(data.turer, borte), merker: slettIder(data.merker, fraVil) }, s.id, felt, medlemmer);
+  if (!lagre(ny, melding)) return;
+  for (const id of borte) { try { for (const b of await lager.bilderFor(id)) await lager.slettBilde(b.id); } catch { /* foreldreløse bilder skader ikke */ } }
+  await lukk(stabel.length); byttFane('Turer'); $('faneTurer').scrollTop = 0;
+  meld(medlemmer.length ? 'Turen er lagret' : 'Turen er slettet');
+}
+$('fellesSkjema').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const m = fskjema?.medlemmer;
+  if (!m) return;
+  if (!m.length) { meld('Legg til minst én topp.'); $('ftSok').focus(); return; }
+  for (const x of m) if (x.p.kladd) { x.p.navn = x.p.navn.trim(); if (!x.p.navn) { meld('Gi alle stedene et navn.'); return; } }
+  lagreTuren(m, `Tur: ${$('ftNavn').value.trim() || m.map((x) => navnFor(x.p)).join(', ').slice(0, 80)} ${$('ftDato').value}`);
+});
+$('ftSlett').addEventListener('click', () => { if (fskjema && confirm('Slette hele turen med alle toppene? Bildene slettes også.')) lagreTuren([], 'Slettet tur'); });
 
 /* ---------- Turforslag ---------- */
 const VISES = 3;
@@ -751,15 +885,21 @@ document.querySelector('.faner').addEventListener('click', async (e) => {
 const tom = () => `<div class="tom">${vardeSvg(5)}<h2>Ingen turer ennå</h2><p>Trykk på en topp i kartet for å logge en tur du har gått.</p><button type="button" class="knapp" data-kart>Åpne kartet</button></div>`;
 /** Turens topp slik den heter i dag: id-en kan ha flyttet seg når kartdataene bygges på nytt. */
 function toppFor() { const m = new Map(); for (const [id, l] of perTopp) for (const t of l) m.set(t.id, perId.get(id)); return m; }
+const turnavn = (g) => g.felles.navn || (g.turer.length === 1 ? navnFor(g.turer[0].topp) : `Tur med ${g.turer.length} topper`);
 function tegnTurer() {
-  const turer = levende(data.turer).sort((a, b) => b.dato.localeCompare(a.dato) || b.endret - a.endret), topp = toppFor();
-  const aar = Map.groupBy ? Map.groupBy(turer, (t) => t.dato.slice(0, 4)) : turer.reduce((m, t) => m.set(t.dato.slice(0, 4), [...(m.get(t.dato.slice(0, 4)) || []), t]), new Map());
-  $('faneTurer').innerHTML = turer.length ? [...aar].map(([a, l]) => `<div class="aar"><h2>${a}</h2><span>${l.length} ${l.length === 1 ? 'tur' : 'turer'}</span></div>
-    <div class="liste">${l.map((t) => { const p = topp.get(t.id); return `<button type="button" class="valg" data-id="${esc(p.id)}">${vardeSvg(perTopp.get(p.id).length)}<span><b>${esc(navnFor(p))}</b><small>${datoTekst(t.dato)}${p.moh != null ? ', ' + hoydeTekst(p) : ''}</small>${t.notat ? `<br><small>${esc(t.notat.length > 90 ? t.notat.slice(0, 88) + '…' : t.notat)}</small>` : ''}</span>${kastHtml(t.terning)}</button>`; }).join('')}</div>`).join('') : tom();
+  const turer = grupper(data.turer, data.felles), topp = toppFor(), paagaar = hurtigtur()?.id, kort = (s) => esc(s.length > 90 ? s.slice(0, 88) + '…' : s);
+  const rad = (t, del) => { const p = topp.get(t.id); return `<button type="button" class="valg" data-id="${esc(p.id)}">${vardeSvg(perTopp.get(p.id).length)}<span><b>${esc(navnFor(p))}</b><small>${[del ? '' : datoTekst(t.dato), hoydeTekst(p)].filter(Boolean).join(', ')}</small>${t.notat ? `<br><small>${kort(t.notat)}</small>` : ''}</span>${kastHtml(t.terning)}</button>`; };
+  const gruppe = (g) => `<div class="gruppe"><div class="gruppehode"><b>${esc(turnavn(g))}</b><small>${[datoTekst(g.dato), maalTekst(g)].filter(Boolean).join(', ')}</small>${g.felles.notat ? `<small>${kort(g.felles.notat)}</small>` : ''}</div>
+    ${g.turer.map((t) => rad(t, true)).join('')}
+    <div class="rad">${g.id === paagaar ? '<span class="liten">Turen pågår</span>' : `<button type="button" class="${g.kladd ? 'knapp' : 'lenke'}" data-apne="${esc(g.turer[0].id)}">${g.kladd ? 'Fullfør turen' : 'Rediger'}</button>`}<button type="button" class="lenke" data-deltur="${esc(g.id)}">Del</button></div></div>`;
+  const aar = new Map();
+  for (const g of turer) { const a = g.dato.slice(0, 4); aar.set(a, [...(aar.get(a) || []), g]); }
+  $('faneTurer').innerHTML = (turer.length ? '' : tom()) + '<div class="rad nytur"><button type="button" class="knapp lett" data-nyfelles>Ny tur med flere topper</button></div>'
+    + [...aar].map(([a, l]) => `<div class="aar"><h2>${a}</h2><span>${l.length} ${l.length === 1 ? 'tur' : 'turer'}</span></div><div class="liste">${l.map((g) => (g.felles ? gruppe(g) : rad(g.turer[0]))).join('')}</div>`).join('');
 }
 function tegnTall() {
   if (!levende(data.turer).length) { $('faneTall').innerHTML = tom(); return; }
-  const s = statistikk(data.turer, punkter), maksAar = Math.max(...s.aarliste.map((x) => x[1])), maksMnd = Math.max(...s.maaneder);
+  const s = statistikk(data.turer, punkter, data.felles), maksAar = Math.max(...s.aarliste.map((x) => x[1])), maksMnd = Math.max(...s.maaneder);
   const rad = (b, hoyre) => `<li><button type="button" data-id="${esc(b.p.id)}"><span>${esc(navnFor(b.p))}</span><span>${hoyre}</span></button></li>`;
   const tallene = [[s.topper, s.topper === 1 ? 'topp' : 'ulike topper'], [s.turer, s.turer === 1 ? 'tur' : 'turer'], [s.stigning, 'høydemeter'], [s.km, 'kilometer', 1]];
   const paneler = [
@@ -777,6 +917,13 @@ function tegnTall() {
 for (const f of ['faneTurer', 'faneTall']) $(f).addEventListener('click', (e) => {
   const b = e.target.closest('button');
   if (!b) return;
+  if (b.dataset.apne) { apneFelles(data.turer.find((t) => t.id === b.dataset.apne)); return; }
+  if ('nyfelles' in b.dataset) { apneFelles(); return; }
+  if (b.dataset.deltur) {
+    const g = grupper(data.turer, data.felles).find((x) => x.id === b.dataset.deltur), topp = toppFor();
+    apneDeling({ navn: turnavn(g) }, { dato: g.dato, notat: g.felles.notat }, { linje: [maalTekst(g), g.turer.map((t) => navnFor(topp.get(t.id))).join(', ')].filter(Boolean).join('. '), ider: g.turer.map((t) => t.id) });
+    return;
+  }
   byttFane('Kart');
   if (b.dataset.id) visTopp(b.dataset.id, true);
 });
@@ -797,7 +944,7 @@ $('import').addEventListener('change', async (e) => {
   try { d = JSON.parse(await f.text()); } catch { /* under */ }
   if (!gyldigData(d)) { meld('Fila er ikke en ToppSanker-kopi.', 6000); return; }
   const for_ = levende(data.turer).length;
-  if (!lagre(flett(data, { turer: d.turer, punkter: d.punkter, lister: d.lister, merker: d.merker }), 'Turer fra sikkerhetskopi')) return;
+  if (!lagre(flett(data, { turer: d.turer, punkter: d.punkter, lister: d.lister, merker: d.merker, felles: d.felles }), 'Turer fra sikkerhetskopi')) return;
   let feil = false;
   for (const b of d.bilder || []) {
     if (!/^data:image\//.test(b.data) || !levende(data.turer).some((t) => t.id === b.tur)) continue;
@@ -858,6 +1005,8 @@ fetch('data/topper.json').then((r) => { if (!r.ok) throw new Error(); return r.j
   const n = (x) => x.toLocaleString('nb-NO');
   $('dataInfo').textContent = `Oppdatert ${datoTekst(j.meta.laget)}: ${n(j.meta.topper)} topper og ${n(j.meta.utsikt)} utsiktspunkter.`;
   oppdater();
+  // Snarveien «Hurtiglogg» fra appikonet. Adressen ryddes først, så en ny lasting ikke logger igjen.
+  if (new URLSearchParams(location.search).has('hurtig')) { history.replaceState(history.state, '', './'); hurtiglogg(); }
 }).catch(() => { oppdater(); meld('Fikk ikke hentet toppene. Prøv igjen når du har nett.', 6000); });
 send();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

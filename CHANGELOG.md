@@ -1,5 +1,12 @@
 # Endringslogg – ToppSanker
 
+## [1.10.0] - 2027-01-01
+- «Hurtiglogg»: ett trykk logger nærmeste topp innen 150 m. Flere trykk samles i én tur, som fullføres etterpå.
+- Er ingen kjent topp nær, lagres stedet som et punkt du gir navn når turen er over. Feil topp kan byttes.
+- Snarvei til hurtiglogging når du holder fingeren på appikonet.
+- Tur med flere topper: felles navn, dato, lengde, stigning, notat og turfølge, med eget terningkast og notat på hver topp. Kan også lages i ettertid.
+- En tur med flere topper teller som én tur i statistikken, og kan deles samlet.
+
 ## [1.9.0] - 2026-12-30
 - Ny fane «Lister» med fremgang: høyeste topp i hver kommune (Kartverkets liste), ti høyeste i valgt kommune og egne lister.
 - «Vil gå»: lilla stjerne på kartet, først i Forslag, og tas bort når turen logges.

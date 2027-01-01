@@ -17,6 +17,7 @@ Nettside: https://kilemann.github.io/ToppSanker/
 - Fem skins, de samme som i Himmelur: Mørk, Himmel, Lys, Solnedgang, Rainbow. Endres de i Himmelur, bør de endres her.
 - Kartet skal se ut som i v1.3.0 i alle skins: Kartverkets vanlige topo uten filter, runde prikker (fra 1.7.0 med symbol, fra 1.8.0 valgfritt blant fem per type) og rød varde. Brukeren likte ikke egne kart per skin (1.4.x).
 - Lister (fra 1.9.0): egne lister i `lister`, toppene på dem i `merker` (`liste|toppId`, «Vil gå» er lista `vil`), i samme fil som turene. Kommunetoppene følger Kartverkets liste, ikke egne beregninger.
+- Tur med flere topper (fra 1.10.0): hver topp har egen post i `turer` med samme `felles`-id og `nr`. Det som gjelder hele turen ligger i `felles`. Hurtiglogg setter `kladd` på poster og ukjente punkter til turen er fullført. GPS-posisjonen (`pos`) er privat.
 - Turene lagres i dette repoet. Rør aldri `data/turer.json` for hånd uten at brukeren ber om det.
 - Repoet er åpent: turfølge og bilder skal ikke sendes dit (`tilOffentlig` i `js/logikk.js`).
 
