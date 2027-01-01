@@ -41,25 +41,8 @@
   },
   {
    "id": "tmydcx8c09fjya",
-   "topp": {
-    "id": "emydcx8c0u6ykp",
-    "navn": "Ukjent punkt 1",
-    "kat": "t",
-    "lat": 58.15001,
-    "lon": 7.93619,
-    "moh": null,
-    "ca": false,
-    "kommune": ""
-   },
-   "dato": "2027-01-01",
-   "terning": null,
-   "km": null,
-   "stigning": null,
-   "notat": "",
-   "felles": "fmydcx8bzj8oy4",
-   "nr": 1,
-   "kladd": true,
-   "endret": 1798829975663
+   "slettet": true,
+   "endret": 1798829979819
   }
  ],
  "punkter": [
@@ -75,14 +58,8 @@
   },
   {
    "id": "emydcx8c0u6ykp",
-   "navn": "Ukjent punkt 1",
-   "kat": "t",
-   "lat": 58.15001,
-   "lon": 7.93619,
-   "moh": null,
-   "ca": false,
-   "kladd": true,
-   "endret": 1798829975663
+   "slettet": true,
+   "endret": 1798829979819
   }
  ],
  "lister": [],
